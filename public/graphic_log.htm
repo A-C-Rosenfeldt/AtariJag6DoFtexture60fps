@@ -9,13 +9,19 @@
 
 
 <body style="background-color: darkslategray;color: antiquewhite;">
-<div>
-    <div style="position: relative;width:658px; height:498px;">
-    <div  style="background-color: #000000;width:658px; height:498px;position:absolute; "></div>
-        <canvas id="Canvas2d" width="656" height="496" style="border:1px solid #000000;image-rendering: pixelated;
+<div style="display: inline-flex;flex-wrap: wrap;">
+    <div style="background-color: #000000;width:658px; height:498px; ">
+        <canvas id="Canvas2d" width="656" height="496" style="border:3px solid #004040;image-rendering: pixelated;
 	    image-rendering: crisp-edges;position:absolute;" class=""></canvas>
+    </div>
+
+    <div style="background-color: #000000;width:658px; height:498px; ">
+
+        <canvas id="Canvas2dface" width="656" height="496" style="border:3px solid #004040;image-rendering: pixelated;
+	    image-rendering: crisp-edges;position:absolute;" class=""></canvas>
+    </div>
 </div>
-</div>
+
 <button id="sequence">insert polygon one by one</button>
 <button id="replay">replay polygon sequence</button>
 <p style="position: relative;top:0px">

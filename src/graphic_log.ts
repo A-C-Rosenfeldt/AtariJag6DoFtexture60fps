@@ -1,10 +1,13 @@
 // import { Edge_on_Screen, Vertex_OnScreen } from "./BSP.js";
-import { Vec2, CanvasObject, Edge2, Vec3, Edge3 } from "./clipping.js";
-import { BSPnode, BSPtree ,Polygon} from "./BSP.js";
+import { CanvasObject, Vec3, Edge3 } from "./clipping.js";
+import { Polygon} from "./BSP.js";
 import { BSPtreeLog } from "./BSP_log.js";
 
 const canvas: HTMLCanvasElement = document.getElementById("Canvas2d") as HTMLCanvasElement
-CanvasObject.ctx = canvas.getContext("2d");
+
+{const context = canvas.getContext("2d");
+if (!context) throw new Error("Unable to get 2D canvas context");
+CanvasObject.ctx = context;}
 
 /* console.log("pre")
 var vs = [new Vec2([[-10, 0]]), new Vec2([[+10, 0]])];
@@ -105,7 +108,7 @@ const add_poly_sequen = (event: Event): void => {
                 if (i==closed.length-1){
                     window.push( vs[0])
                 }else{
-                    window.push( new Vec3([vertex.slice(1).concat(1)],"rgb(143, 90, 31)")) ; // Any later new creates dupes, unfortunately
+                    window.push( new Vec3([vertex.slice(1).concat(1)],"rgb(143, 90, 31)")) ; // Any later new() creates dupes, unfortunately
                 }
             }
             // new vertex

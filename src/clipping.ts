@@ -219,6 +219,10 @@ export class LogParallelLines{
 }
 
 export class Vec3 extends Vec<3>{
+    Flip() {
+		for(let i=0;i<3;i++)
+        	this.v[i]=-this.v[i]
+    }
 
 	// normals are part of an edge. I could draw them, but I'd rather draw the edge (shorter).
 	constructor(points:number[][], marker:string=null, l?:LogParallelLines){

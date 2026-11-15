@@ -25,7 +25,7 @@ declare global {
 
 
 // expand edge into line using implicit function: dual vector for inner products. "bra ket"				
-class Edge_beam extends Edge3 {
+export class Edge_beam extends Edge3 {
     line: BSPnode_line_Beam  // aka : normal in context of a beam, but I want line for the 2d BSP code.
     edge3: Edge3//todo check if used. An ID to let a face recognize its edges
     constructor(egb: Edge3 | Vec3[], marker?: string, l?: LogParallelLines) {     //  ? means optional here. So I guess it is not about null ( like in C# with all the ? ), but about 'undefined'
@@ -210,7 +210,7 @@ type Children = [Edge_with_children, Edge_with_children];
 
 /* cut back: edge intersection("cut") with borders . I need this for debugging. Make it real?			log:  color : blue for edge and borderCuts
 *  endcap -- edge --    // with endcap -> [ vertex |  cut ]*/
-class Edge_with_children extends Edge_beam {
+export class Edge_with_children extends Edge_beam {
     // Not the ends of the line. I think that I don't need them in the algorithm. Then I should not log them (yet). No phantasy data!
     // In the previous version of this code I tried to be clever with immutable, but here I try out plain old pointers
     ends: Vec3[]
@@ -359,7 +359,7 @@ class Edge_with_children extends Edge_beam {
         const application = cross.innerProduct(separator);
         if ((application<0)  != (checkSigns[0]<0)) {
             // cross=cross.scalarProduct(-1) // type problem
-            cross.v=cross.v.map(c=>-c)  // todo: consider vec3.flip() if necessary at other places
+            cross.Flip() // .v=cross.v.map(c=>-c)
         }
         // console.log("cross",cross.v)
         // console.log("application",application) 
@@ -391,6 +391,7 @@ export class BSPtreeLog {
     insertPolygonEdgeByEdge(p: Polygon, ID: number) {
 
         //const n = new BSPnode_perInsert(ID)
+        // Todo: don't insert duplicates!
         p.es.forEach(e => {
             //let en = new BSPnode_edge(e)   not compatible with 3d math
             const b = new Edge_beam(e)
@@ -410,163 +411,9 @@ export class BSPtreeLog {
             }
         })
     }
-
-    insertPolygonFace(p: Polygon, ID: number) {
-        const n = new Face_with_children(p)
-
-    }
 }
 
-type ChildrenF = [Face_with_children, Face_with_children];
 
-class Face_with_children { // needs generic? extends Polygon {
-    // Not the ends of the line. I think that I don't need them in the algorithm. Then I should not log them (yet). No phantasy data!
-    // In the previous version of this code I tried to be clever with immutable, but here I try out plain old pointers
-    //ends: Vec3[]
-    fix: boolean[]=[false,false] // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
-    // so the problem is that I don't maintain cuts of extensions
-    log_para: number  // number of parellel lines drawn in the graphical log
-    child: ChildrenF = [null, null];
-    es: Edge_with_children[];
-    vs: Vec3[];  // ends
-    orginal:boolean[]; // fix
-      
-    // My clever short cuts don't work. Just like in the floating point nummeric version and for edges I need "ends". Cut down vertices
-    // while cutting still copy from the edges, but I need pointer arithmetic. Index to index based code is unreadable
-
-
-    constructor(p: Polygon|Vec3[], edges?: Edge_with_children[]){ // |Face_with_children
-        if (Array.isArray(p)) {
-            this.vs = p;
-            this.es = edges;
-            return;
-        }
-
-        // // splits create edge_beam from edge3
-        // if (p instanceof  Face_with_children)
-        //     this.es=p.es // when I construct this this way before inserting edge, I can clean up Edge3 again
-
-        // useful for decide(), but then they get diluted over all the children
-        if (p instanceof Polygon )
-            this.vs=p.vs
-    }
-
-    /* looks like I decided to associate(same index) edges with their last vertex
-                    es.push(new Edge3(window,"rgb(74, 31, 143)"))
-                                    window.shift() // removes the first element. So last==0
-            vs.push(window[window.length-1]);    
-    */
-
-
-
-    private meet(prior: Edge_beam): number {        
-        const l = this.es.length; var side = -1
-        for (var e = 0; e < l; e++) {
-            if (this.es[e].line == prior.line) { // meet
-                // was for debugging edges this.fix[i]=true
-                // edge[0] is between vertex[0] and ? [1]                
-                for(var desperation=0;desperation<1;desperation++) {
-                    let v = e + 1 // other vertices. Perhaps we inherited one of the original vertices
-                    for (var i = 0; i < l - 2 ; i++,v++) {
-                        if (v > l) v -= l
-                        if (!this.orginal[v] && desperation==0) continue;
-                        const x: Vec3 = this.vs[v]
-                        //if (x != null) {
-                            side = Edge_with_children.sign_c(prior.line.normal3d.innerProduct(x)) 
-                            return side
-                        //}
-                    }
-                }
-
-                // // going by edges 
-                // // they have ends. Construction of the tree makes it, that we got T joints. Only one edge is cut.
-                // // minimal information is great. The face references these existing edges, we just need to live on the actual node of edge_with_children ( not beam)
-                // // only edge with children has ends[]
-                // // does not work
-
-                // let meet=1
-                // v = e + 1 // other edges.
-                // for (var i = 0; i < l - 1 ; i++) {
-                //     if (v > l) v -= l
-                //     const x: Edge_with_children = this.es[v++]
-                //     //if (x != null) {
-
-                //     for (let k=meet;k<2;k++){
-                //         // x.vs[k]  do not care
-                //         x.ends[k]  // I need to know the cutter.
-                //     }
-                //     meet=0
-
-                //          side = Edge_with_children.sign_c(prior.line.normal3d.innerProduct(x)) 
-                //          break
-                //     //}
-                // }
-
-            }
-        }
-    }
-
-    private decide(prior: Edge_beam): ChildrenF {
-        var child: ChildrenF = [null, null] 
-        var side= this.meet(prior)
-        if (side >=0){
-            child[side] = this;
-            return child
-        }        
-
-        // cut
-        var splitter = prior.line.normal3d
-        const sides = [0, 0]
-
-        for (var j = 0; j < this.vs.length; j++) {
-            sides[j] = splitter.innerProduct(this.vs[j]) // this hack20261025 only works if you clip everything to a near plane: * Math.sign((this.ends[j].v[2])) // ray pointing backwards. Todo: why ends have wrong sign? It depends on vertex order of cutting edge! But how do I correct it for full 4pi sphere?
-        }
-        const ss = sides.map(s=>Edge_with_children.sign_c(s))
-        let vertices:Vec3[][]=[]
-        let edges:Edge_with_children[][]=[]
-        let value = ss[ss.length - 1]
-        for (let i = 0; i < ss.length; i++) { // going around ( not tree descent )
-            // if (value!=ss[i]){
-            //      edges[value]=i
-            //      // todo
-            //      // this should mean that edge3_with children is cut by prior
-            // }
-
-            if (this.es[i].cutbyLine == prior.line.normal3d) {
-                const cut = this.es[i].child[0].ends[1];
-                for (let k = 0; k < 2; k++) {
-                    vertices[value].push(cut)
-                    edges[ss[value]].push(this.es[i].child[k])
-                    value = ss[i]
-                }
-            } else {
-                edges[ss[i]].push(this.es[i])
-            }
-            vertices[ss[i]].push(this.vs[i])  // edge leading to vertex. Vertex is on the other side
-        }
-
-        for(let k=0;k<2;k++){
-            if (edges[k].length==0)    {
-                child[1-k] = this;
-                return child                
-            } 
-        }
-
-        for(let k=0;k<2;k++){
-            let f=new Face_with_children(vertices[k],edges[k])
-            child[k]=f
-        }        
-        return child
-
-        //edges.map(e=>e.length==0).reduce((p,c)=> p || c,false)
-        
-        // if (edges.length==0) {
-        //     //const side = s0 ? 1 : 0
-        //     child[value] = this; // this looks weird todo "admit themselves to the hospital"
-        //     return child
-        // }       
-    }
-}
 
 /*
 * 								
