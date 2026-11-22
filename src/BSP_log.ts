@@ -271,7 +271,7 @@ export class Edge_with_children extends Edge_beam {
                 if (ctx != null) {
                     ctx.strokeStyle = "rgba(255, 255, 0, 0.39)"; // rafactor? "#FF0" :  mass test?  "#FF01"
                     ctx.beginPath();
-                    const n = CanvasHelper.log_view(d.v, null);
+                    const n = CanvasHelper.log_view(d.v, null).v;
                     ctx.moveTo(n[0], n[1]);
                     const b = border_cuts[i].v;
                     ctx.lineTo(b[0]+CanvasObject.screen[0]/2, b[1]+CanvasObject.screen[1]/2); // todo: unify with logview
@@ -316,30 +316,9 @@ export class Edge_with_children extends Edge_beam {
 
         this.cutbyLine=splitter
 
-        var l = new LogParallelLines()
-        l.log_para = this.log_para  // pixels are small. Debugging steps are not smaller. Advance always. I don't like ticks, I mean aggressive rounding to make things look going step by step (easy)
-        // if (l.log_para>4 ) return child  // todo  only for debug
-        // if (l.log_para>1 ){
-        //         let brek=true
-        //         this.ends.forEach(e=>e.toCanvas("#FFF"))
-        //         const border_cuts=prior.ClipToPortal()
-                
-        //         const ctx: CanvasRenderingContext2D = CanvasObject.ctx; // CanvasRenderingContext2D,
-        //         if (ctx != null) {
-        //             ctx.strokeStyle = "rgba(25, 25, 255, 1)"; // rafactor? "#FF0" :  mass test?  "#FF01"
-        //             ctx.beginPath();
-        //             let b = border_cuts[0].v;
-        //             console.log(b)
-        //             ctx.moveTo(b[0]+CanvasObject.screen[0]/2, b[1]+CanvasObject.screen[1]/2); // todo: unify with logview
-        //             b = border_cuts[1].v;
-        //             console.log(b)
-        //             ctx.lineTo(b[0]+CanvasObject.screen[0]/2, b[1]+CanvasObject.screen[1]/2); // todo: unify with logview
-        //             ctx.stroke();
-        //         }
-
-        //         brek=brek
-        // }  // todo  only for debug
-        l.normal = this.line.normal3d
+        var l = new LogParallelLines(this.log_para, this.line.normal3d)
+        // l.log_para = this.log_para  // pixels are small. Debugging steps are not smaller. Advance always. I don't like ticks, I mean aggressive rounding to make things look going step by step (easy)
+        // l.normal = this.line.normal3d
 
         var cross = this.line.normal3d.crossProduct(splitter, l)  // this should log at para=1 ( odd/even)
 
@@ -376,7 +355,11 @@ export class Edge_with_children extends Edge_beam {
     }
 
     toCanvas(marker:string=null, l?:LogParallelLines):void{ let ctx=CanvasObject.ctx //ctx: CanvasRenderingContext2D): void {
-        const coords = this.ends.map(v=>CanvasHelper.log_view(v.v  , l));  // CanvasObject
+        const coords = this.ends.map(v=>{
+            const p=CanvasHelper.log_view(v.v  )
+            const r=l.log_view(p)
+            return r        
+        });  // CanvasObject
         if (marker==null){
             var marker= "rgb(" 
             for (let i = 0; i < 3; i++) marker += (Math.round((Math.random() * 200)) + 55).toFixed(0) + " "  
@@ -392,10 +375,12 @@ export class BSPtreeLog {
 
         //const n = new BSPnode_perInsert(ID)
         // Todo: don't insert duplicates!
-        p.es.forEach(e => {
+        p.es.forEach((e,i) => {
             //let en = new BSPnode_edge(e)   not compatible with 3d math
             const b = new Edge_beam(e)
             const n = new Edge_with_children(b) // Node_CreateFromVecs(e, ID);
+
+            p.es[i]= n // for faces only, not used by edge BSP. I write this as in-place . TODO: move elsewhere?
 
             // So I thought about DontRepeatYourself, but found no easy way out. This is a rather generic null check. I do it on root an leaf. Root is just different ( see properties ). The first edge loaded needs to go somewhere. I need an object in the loader: the tree.
             //  Yeah, C-strings are just a pointer to the first char, but we moved on to C++ and Rust. It is like this nasty default initialisation of properties. It is still KISS!

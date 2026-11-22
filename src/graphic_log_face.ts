@@ -1,4 +1,4 @@
-import { CanvasObject, Vec3, Edge3 } from "./clipping.js";
+import { CanvasObject, Vec3, Edge3, LogParallelLines, Circled } from "./clipping.js";
 import { Polygon} from "./BSP.js";
 import {BSPtreeLog,Edge_beam,Edge_with_children} from "./BSP_log.js"
 
@@ -50,13 +50,14 @@ class Face_with_children { // needs generic? extends Polygon {
     // while cutting still copy from the edges, but I need pointer arithmetic. Index to index based code is unreadable
 
 
-    constructor(p: Polygon){//|Vec3[], edges?: Edge_with_children[]){ // |Face_with_children
+    constructor(p: Polygon);
+    constructor(p: Vec3[], edges: Edge_beam[]);
+    constructor(p: Polygon | Vec3[], edges?: Edge_beam[]){ // |Face_with_children
         if (Array.isArray(p)) {
             // vertices can be moved by mouse or real game
             // back face culling / decide ( better change back color. Culling is bad for debug)
             this.vs = p; // originally, we have real vertices. So inner product is cheap. Still try to reuse one of them because of the transformation chain.
-            this.es = p.es.map(e=> new Edge_with_children(e)) ;
-
+            this.es = (edges ?? []) as unknown as Edge_with_children[];
             return;
         }
 
@@ -65,8 +66,9 @@ class Face_with_children { // needs generic? extends Polygon {
         //     this.es=p.es // when I construct this this way before inserting edge, I can clean up Edge3 again
 
         // useful for decide(), but then they get diluted over all the children
-        if (p instanceof Polygon )
-            this.vs=p.vs
+        //if (p instanceof Polygon )
+        this.es = p.es.map(e=> (e instanceof Edge_with_children)? e:null ) //_linked //.map(e=> new Edge_with_children(e)) ;
+        this.vs=p.vs
     }
 
     /* looks like I decided to associate(same index) edges with their last vertex
@@ -148,12 +150,16 @@ class Face_with_children { // needs generic? extends Polygon {
         for (let i = 0; i < ss.length; i++) { // going around ( not tree descent ) . i-- would better align index into vs and es, but does not work with % in C . JRISC does not care, though.
             // one edge(1) cuts face. Then another edge(2) cuts further. Has not children and no "cutBy". 2 may be dangling. Not cut. Just extended until it hit something
             if (value!=ss[i]){
-                edges[value]=i
+                edges[value].push(this.es[i])
                 let cut:Vec3
-                if ( this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) {
+                if ( this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) { // for my infinite precision floats and memory usage I cannot allow dupes, even if logic would have no problems with this
                     cut = this.es[i].child[0].ends[1];
-                }else{
-                    cut= this.es[i].line.normal3d.crossProduct(prior.line.normal3d)
+                }else{ // happens more on sparse screen areas. 
+                    // Logging: Let's log this point by drawing a circle around it TODO: cross product -> constructor
+                    let l=new Circled()
+                    //l.log_para=9 // this shifts lines
+
+                    cut= this.es[i].line.normal3d.crossProduct(prior.line.normal3d, l)
                     if (cut.v[2]<0) cut.Flip() //v= cut.v.map(c=>-c)  // todo: 
                 }
 
@@ -225,7 +231,7 @@ alreadyInserted : Edge3[]=[]
 
 override    insertPolygonEdgeByEdge(p: Polygon, ID: number) {
 
-        var pe=new Face_with_children(p.vs) // can't fully construct here
+        var pe=new Face_with_children(p) // can't fully construct here
 
         //const n = new BSPnode_perInsert(ID)
         let backward=p.vs.length-2; // edge has index of vertex it is coming to

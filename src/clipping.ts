@@ -83,7 +83,7 @@ export class CanvasObject {
 	static toCanvas(marker: string = null): void { }   // virtual  todo Placeholder
 }
 export class CanvasHelper{ // TODO: better name
-	static log_view(v: number[], l: LogParallelLines, hsize = 0):number[] {
+	static log_view(v: number[], hsize = 0):Vec2 {
 		const m = 1; // Math.max(...s); I dunno why I don't get used to NDC
 
 		//let coords=this.v.map( (w,i)=>s[i]+m*w/this.v[2])    // square pixels. NDC strikes again .. almost
@@ -92,13 +92,7 @@ export class CanvasHelper{ // TODO: better name
 		const perspective = new Vec2([v.slice(0, 2)]).scalarProduct(1 / v[2]);
 		perspective.add(center);
 
-		if (l) {
-			const proj = new Vec2([l.normal.v.slice(0, 2)]);
-			const shift = proj.scalarProduct(3*l.log_para / Math.sqrt( proj.innerProduct(proj) )); // Edge with length=0 should be caught on model load / 3d -> 2d projection
-			perspective.add(shift);
-		}
-		const coords = perspective.v.concat(2 * hsize + 1); // poor mans argument spread
-		return coords;
+		return perspective
 	}
 }
 
@@ -213,9 +207,51 @@ export class Vec2 extends Vec<2>{
 	}	
 }
 
-export class LogParallelLines{
+export interface Drawable{
+log_view(perspective: Vec2 ):number[] 
+		draw(ctx: CanvasRenderingContext2D,coords: any[]):void ;
+}
+
+export class LogParallelLines implements Drawable{
+
+	constructor(	log_para: number,	normal:Vec3){
+		this.log_para=log_para
+		this.normal=normal
+	}
+
 	log_para: number;
 	normal:Vec3;
+
+	log_view(perspective: Vec2 ):number[] {
+		const hsize = 3
+		const l=this
+		//const perspective=CanvasHelper.log_view(v,hsize)
+			const proj = new Vec2([l.normal.v.slice(0, 2)]);
+			const shift = proj.scalarProduct(3*l.log_para / Math.sqrt( proj.innerProduct(proj) )); // Edge with length=0 should be caught on model load / 3d -> 2d projection
+			perspective.add(shift);
+
+		const coords = perspective.v.concat(2 * hsize + 1); // poor mans argument spread
+		return coords;
+	}
+
+	draw(ctx: CanvasRenderingContext2D,coords: any[]){
+		//const c2 = 2 * hsize + 1;
+		ctx.fillRect(  coords[0], coords[1],coords[2],coords[2])	
+	}	
+}
+
+export class Circled implements Drawable {
+	// short cut this hook
+	log_view(perspective: Vec2): number[] {		
+		return perspective.v;
+	}
+
+	radius = 3
+	draw(ctx: CanvasRenderingContext2D, coords: any[]) {
+		ctx.arc(coords[0], coords[1], this.radius, 0, Math.PI * 2);
+		return
+	}
+
 }
 
 export class Vec3 extends Vec<3>{
@@ -238,7 +274,7 @@ export class Vec3 extends Vec<3>{
 		return [v[0], v[1]]  // okay for only 2
 	}
 
-	crossProduct(o: Vec3|Vec<3>, l?:LogParallelLines):Vec3{
+	crossProduct(o: Vec3|Vec<3>, l?:Drawable):Vec3{
 		let v:Vec3=new Vec3([[this.v.length]])
 		for(let i=0;i<this.v.length;i++){
 			v.v[i]=this.v[(i+1)%3]*o.v[(i+2)%3]-this.v[(i+2)%3]*o.v[(i+1)%3]
@@ -249,7 +285,7 @@ export class Vec3 extends Vec<3>{
 		return v
 	}
 
-	toCanvas(marker: string = null, l?:LogParallelLines) {
+	toCanvas(marker: string = null, l?:Drawable) {
 		//if (this.v[2]<=0) return; // makes no sense for cuts ( what is "up" and "down" for a beam?)  // z == 2 . I guess that I have to accept this convention
 
 		var ctx=CanvasObject.ctx  // I can access protected members
@@ -263,10 +299,17 @@ export class Vec3 extends Vec<3>{
 			hsize= 3
 		}
 		
-		const coords = CanvasHelper.log_view(this.v ,l, hsize);  // poor mans argument spread
+		const coords0 = CanvasHelper.log_view(this.v );  // poor mans argument spread
+		const coords=l.log_view(coords0)
+		l?.draw(ctx,coords)
 
-		//const c2 = 2 * hsize + 1;
-		ctx.fillRect(  coords[0], coords[1],coords[2],coords[2])
+		// 	if (l && !l.normal) {
+		// 		ctx.arc(coords[0], coords[1], l.log_para, 0, Math.PI * 2);
+		// 		return
+		// 	}
+
+		// //const c2 = 2 * hsize + 1;
+		// ctx.fillRect(  coords[0], coords[1],coords[2],coords[2])
 	 } 
 
 
@@ -679,7 +722,12 @@ export class Edge3 extends Edge<3>{
 		// const s = CanvasObject.screen.map(full=>full/2);
 		// let coords=this.vs.map(v=>v.v.map( (w,i)=>s[i]+w/v.v[2]))
 
-		const coords = this.vs.map(v=>CanvasHelper.log_view(v.v  , l));  // CanvasObject
+		// TODO: simplify after initial debugging
+		const coords = this.vs.map(v=>{
+			const p=CanvasHelper.log_view(v.v  )
+			const r=l.log_view(p)
+			return r
+		});  // CanvasObject
 
 		// unused todo
 		if (marker==null){
