@@ -365,7 +365,7 @@ export class Edge_with_children extends Edge_beam {
             for (let i = 0; i < 3; i++) marker += (Math.round((Math.random() * 200)) + 55).toFixed(0) + " "  
             marker+=")";//"#" + cst + "2")  //??"#8e8"
         }
-        super.toCanvasInner(coords,marker,l);
+        super.toCanvasInner(coords,marker);
     }	    
 }
 

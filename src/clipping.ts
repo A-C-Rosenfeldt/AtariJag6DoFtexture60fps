@@ -212,6 +212,18 @@ log_view(perspective: Vec2 ):number[]
 		draw(ctx: CanvasRenderingContext2D,coords: any[]):void ;
 }
 
+export class SimpleDrawn implements Drawable{
+
+	log_view(perspective: Vec2 ):number[] {
+		return perspective.v;
+	}
+
+	draw(ctx: CanvasRenderingContext2D,coords: any[]){
+		//const c2 = 2 * hsize + 1;
+		ctx.fillRect(  coords[0], coords[1],coords[2],coords[2])	
+	}	
+}
+
 export class LogParallelLines implements Drawable{
 
 	constructor(	log_para: number,	normal:Vec3){
@@ -285,7 +297,7 @@ export class Vec3 extends Vec<3>{
 		return v
 	}
 
-	toCanvas(marker: string = null, l?:Drawable) {
+	toCanvas(marker: string = null, l=new SimpleDrawn()) {
 		//if (this.v[2]<=0) return; // makes no sense for cuts ( what is "up" and "down" for a beam?)  // z == 2 . I guess that I have to accept this convention
 
 		var ctx=CanvasObject.ctx  // I can access protected members
@@ -300,8 +312,8 @@ export class Vec3 extends Vec<3>{
 		}
 		
 		const coords0 = CanvasHelper.log_view(this.v );  // poor mans argument spread
-		const coords=l.log_view(coords0)
-		l?.draw(ctx,coords)
+		const coords=l?.log_view(coords0)
+		l.draw(ctx,coords)
 
 		// 	if (l && !l.normal) {
 		// 		ctx.arc(coords[0], coords[1], l.log_para, 0, Math.PI * 2);
@@ -677,7 +689,7 @@ class Z_order{
 
 export class Edge<N extends number> extends CanvasObject{
 	vs:Vec<N>[]
-	constructor( vs:Vec<N>[], marker:string=null, l?:LogParallelLines){
+	constructor( vs:Vec<N>[], marker:string=null, l=new SimpleDrawn()){
 		if (vs.length!=2) {
 			throw "2, please!"
 		}
@@ -685,8 +697,8 @@ export class Edge<N extends number> extends CanvasObject{
 		this.vs=vs.slice(0);
 		if (marker!=null || l!=null)  this.toCanvas(marker,l); // On the one hand, new should be bright like on a CRT RADAR. On the other hand this is implicit.
 	}
-	toCanvas(marker:string=null, l?:LogParallelLines){} // abstract
-	toCanvasInner(coords:number[][], marker:string=null, l?:LogParallelLines):void{
+	toCanvas(marker:string=null, l=new SimpleDrawn()){} // abstract
+	toCanvasInner(coords:number[][], marker:string=null):void{
 		let ctx=CanvasObject.ctx //ctx: CanvasRenderingContext2D): void {
 		ctx.strokeStyle = marker 
 		ctx.beginPath(); // Start a new path
@@ -715,7 +727,7 @@ export class Edge2 extends Edge<2>{
 export class Edge3 extends Edge<3>{
 		vs:Vec3[]
 	//	normal:Vec3
-	toCanvas(marker:string=null, l?:LogParallelLines):void{ let ctx=CanvasObject.ctx //ctx: CanvasRenderingContext2D): void {
+	toCanvas(marker:string=null, l=new SimpleDrawn()):void{ let ctx=CanvasObject.ctx //ctx: CanvasRenderingContext2D): void {
 		// ctx.strokeStyle = '#bbb'
 		// ctx.beginPath(); // Start a new path
 
@@ -738,7 +750,7 @@ export class Edge3 extends Edge<3>{
 				//??"#8e8"
 		}
 
-		super.toCanvasInner(coords,marker,l);
+		super.toCanvasInner(coords,marker);
 	}	
 }
 
