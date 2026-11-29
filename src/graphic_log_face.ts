@@ -1,8 +1,8 @@
-import { CanvasObject, Vec3, Edge3, LogParallelLines, Circled } from "./clipping.js";
+import { CanvasObject, Vec3, Edge3, LogParallelLines, Circled, SimpleDrawn, CanvasHelper } from "./clipping.js";
 import { Polygon} from "./BSP.js";
 import {BSPtreeLog,Edge_beam,Edge_with_children} from "./BSP_log.js"
 
-class CanvasObject_flat extends CanvasObject{}
+export class CanvasObject_flat extends CanvasObject{}
 
 const canvas: HTMLCanvasElement = document.getElementById("Canvas2dface") as HTMLCanvasElement
 
@@ -40,7 +40,7 @@ class Face_with_children { // needs generic? extends Polygon {
     //ends: Vec3[]
     fix: boolean[]=[false,false] // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
     // so the problem is that I don't maintain cuts of extensions
-    log_para: number  // number of parellel lines drawn in the graphical log
+    log_para=0  // number of parellel lines drawn in the graphical log
     child: ChildrenF = [null, null];
     es: Edge_with_children[];
     vs: Vec3[];  // ends
@@ -51,8 +51,8 @@ class Face_with_children { // needs generic? extends Polygon {
 
 
     constructor(p: Polygon);
-    constructor(p: Vec3[], edges: Edge_beam[]);
-    constructor(p: Polygon | Vec3[], edges?: Edge_beam[]){ // |Face_with_children
+    constructor(p: Vec3[], edges?: Edge_beam[], log_para?:number);
+    constructor(p: Polygon | Vec3[], edges?: Edge_beam[], log_para=0){ // |Face_with_children
         if (Array.isArray(p)) {
             // vertices can be moved by mouse or real game
             // back face culling / decide ( better change back color. Culling is bad for debug)
@@ -69,6 +69,9 @@ class Face_with_children { // needs generic? extends Polygon {
         //if (p instanceof Polygon )
         this.es = p.es.map(e=> (e instanceof Edge_with_children)? e:null ) //_linked //.map(e=> new Edge_with_children(e)) ;
         this.vs=p.vs
+        
+        if (log_para) this.log_para=log_para;
+        this.ToCanvas(this.log_para)
     }
 
     /* looks like I decided to associate(same index) edges with their last vertex
@@ -185,7 +188,7 @@ class Face_with_children { // needs generic? extends Polygon {
         }
 
         for(let k=0;k<2;k++){
-            let f=new Face_with_children(vertices[k],edges[k])
+            let f=new Face_with_children(vertices[k],edges[k], this.log_para+2)
             child[k]=f
         }        
         return child
@@ -199,11 +202,11 @@ class Face_with_children { // needs generic? extends Polygon {
         // }       
     }
 
-    ToCanvas(){
+    ToCanvas(log_para=0){
         const ctx = CanvasObject_flat.ctx
         let shrunk=this.es.map((e,i)=>{            
             let l = e.line.normal3d.v
-            let norm= Math.sqrt( l.slice(0,2).reduce((p,c)=>p+c*c,0) )
+            let norm= Math.sqrt( l.slice(0,2).reduce((p,c)=>p+c*c,0) )*log_para
             if (e.vs[0]==this.vs[i]){ // flipped
                 l[2]-=norm
             }else{
@@ -215,11 +218,25 @@ class Face_with_children { // needs generic? extends Polygon {
         let point=shrunk.map((s,i)=>{
             let t=shrunk[(i+1)%shrunk.length]
             let point=s.crossProduct(t)
-            return point.normalize()
+            return point//.normalize()
         })      //push(shrunk[0]) // close
         let i=0
-        ctx.moveTo(...(point[i++]))
-        while(i<point.length) ctx.lineTo(...(point[i++]))
+
+        // in normalize??
+        let px=point.map( p=> {
+            const v = CanvasHelper.log_view(p.v).v;
+            let t:[number,number]=[v[0],v[1]]
+            // t[0]=v[0]
+            // t[1]=v[1]
+            return t
+        } );
+
+        ctx.strokeStyle = '#bbb'
+        ctx.moveTo(...(px[i++]))
+        while(i<px.length) {ctx.lineTo(...(px[i++]))}
+            ctx.closePath()
+        ctx.stroke()
+        
     }
 }
 

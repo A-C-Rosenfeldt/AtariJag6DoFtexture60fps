@@ -2,6 +2,7 @@
 import { CanvasObject, Vec3, Edge3 } from "./clipping.js";
 import { Polygon} from "./BSP.js";
 import { BSPtreeLog } from "./BSP_log.js";
+import { BSPtreeFace, CanvasObject_flat } from "./graphic_log_face.js";
 
 const canvas: HTMLCanvasElement = document.getElementById("Canvas2d") as HTMLCanvasElement
 
@@ -164,11 +165,11 @@ const add_poly_sequen = (event: Event): void => {
 
 
 const replay_poly_sequen = (event: Event): void => {
-    const ctx = CanvasObject.ctx
+    const ctx = CanvasObject_flat.ctx
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-    bspTree=new BSPtreeLog() //BSPtree()
+    let bspTreeF=new BSPtreeFace() //BSPtree()
     polygons.forEach((polygon, sequence) => {
-        bspTree.insertPolygonEdgeByEdge(polygon, -2)
+        bspTreeF.insertPolygonFace(polygon, -2)
     })
 };
 

@@ -354,8 +354,11 @@ export class Edge_with_children extends Edge_beam {
         return child
     }
 
-    toCanvas(marker:string=null, l?:LogParallelLines):void{ let ctx=CanvasObject.ctx //ctx: CanvasRenderingContext2D): void {
-        const coords = this.ends.map(v=>{
+    toCanvas(marker:string=null, l?:LogParallelLines):void{ 
+        let ctx=CanvasObject.ctx //ctx: CanvasRenderingContext2D): void {
+        console.log( "ends: "+this.ends+ " vs "+this.vs )
+        const coords = (this.ends ?? this.vs // for faces we just need links. Duct type? I was so happy to use a references for the edge only pass            
+        ).map(v=>{
             const p=CanvasHelper.log_view(v.v  )
             const r=l.log_view(p)
             return r        
