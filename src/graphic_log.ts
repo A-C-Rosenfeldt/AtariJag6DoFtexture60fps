@@ -169,7 +169,7 @@ const replay_poly_sequen = (event: Event): void => {
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     let bspTreeF=new BSPtreeFace() //BSPtree()
     polygons.forEach((polygon, sequence) => {
-        bspTreeF.insertPolygonFace(polygon, -2)
+        bspTreeF.insertPolygonFace(polygon, bspTree)
     })
 };
 

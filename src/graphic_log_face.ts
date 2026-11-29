@@ -19,13 +19,24 @@ CanvasObject_flat.ctx = context;}
 
 */
 
-export class BSPtreeFace extends BSPtreeLog{
-
-        insertPolygonFace(p: Polygon, ID: number) {
+export class BSPtreeFace  {
+    root: Face_with_children;
+    insertPolygonFace(p: Polygon, bspTree: BSPtreeLog) {
         const n = new Face_with_children(p)
+        
+            if (this.root == null) {
+                this.root = n
+                // Edge_with_children.toCanvasLine(n); // Todo: method of first argument
 
+            }
+            else {
+                //console.log("root")
+                // reversed from collection notion (see signature above) because this.root is just the start of a chain of nodes glossed over.
+                var child = n.reach(bspTree.root)//, "rgba(0, 156, 204, 0.57)", false) // TODO check that the new vertices due to cuts are shown. Perhaps use the new types.
 
-            }    }
+            }
+    }
+}
 
 
 type ChildrenF = [Face_with_children, Face_with_children];
@@ -58,6 +69,10 @@ class Face_with_children { // needs generic? extends Polygon {
             // back face culling / decide ( better change back color. Culling is bad for debug)
             this.vs = p; // originally, we have real vertices. So inner product is cheap. Still try to reuse one of them because of the transformation chain.
             this.es = (edges ?? []) as unknown as Edge_with_children[];
+            console.log(this.vs.length , this.es.length)
+            if (this.vs.length != this.es.length){
+                throw " not the same"
+            }
             return;
         }
 
@@ -68,7 +83,12 @@ class Face_with_children { // needs generic? extends Polygon {
         // useful for decide(), but then they get diluted over all the children
         //if (p instanceof Polygon )
         this.es = p.es.map(e=> (e instanceof Edge_with_children)? e:null ) //_linked //.map(e=> new Edge_with_children(e)) ;
-        this.vs=p.vs
+        this.vs=p.vs.slice(0,p.es.length) // todo I think that I tried to be clever and duplicated one vertex (close path)
+
+            console.log(this.vs.length , this.es.length)
+            if (this.vs.length != this.es.length){
+                throw " not the same"
+            }        
         
         if (log_para) this.log_para=log_para;
         this.ToCanvas(this.log_para)
@@ -129,6 +149,29 @@ class Face_with_children { // needs generic? extends Polygon {
         }
     }
 
+
+        reach(prior: Edge_with_children) {
+        var children = this.decide(prior)
+
+        children.forEach((child, i) => {
+            if (child == null) return
+            //console.log(i)
+            var p = prior.child[i]  // argument
+            // todo: extract this if-block as function for root to also it.
+            if (p == null) {
+                // prior.child[i] = child
+                // Edge_with_children.toCanvasLine(child);
+                child.ToCanvas()
+
+            } else {
+                // falsch zugeordnet? todo
+                child.reach(p)
+            }
+        })
+        //console.log("<")
+    }
+
+
     private decide(prior: Edge_beam): ChildrenF {
         var child: ChildrenF = [null, null] 
         var side= this.meet(prior)
@@ -149,6 +192,10 @@ class Face_with_children { // needs generic? extends Polygon {
 
         let vertices:Vec3[][]=[]
         let edges:Edge_beam[][]=[]
+        for (let i = 0; i < ss.length; i++) {
+            vertices.push([])
+            edges.push([])
+        }
         let value = ss[ss.length - 1]
         for (let i = 0; i < ss.length; i++) { // going around ( not tree descent ) . i-- would better align index into vs and es, but does not work with % in C . JRISC does not care, though.
             // one edge(1) cuts face. Then another edge(2) cuts further. Has not children and no "cutBy". 2 may be dangling. Not cut. Just extended until it hit something
