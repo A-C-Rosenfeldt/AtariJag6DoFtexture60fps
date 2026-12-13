@@ -70,8 +70,9 @@ class Face_with_children { // needs generic? extends Polygon {
             this.vs = p; // originally, we have real vertices. So inner product is cheap. Still try to reuse one of them because of the transformation chain.
             this.es = (edges ?? []) as unknown as Edge_with_children[];
             console.log(this.vs.length , this.es.length)
+            this.ToCanvas(log_para)
             if (this.vs.length != this.es.length){
-                throw " not the same"
+        // cant see where error comes from. Need log        throw " not the same"
             }
             return;
         }
@@ -192,15 +193,18 @@ class Face_with_children { // needs generic? extends Polygon {
 
         let vertices:Vec3[][]=[]
         let edges:Edge_beam[][]=[]
-        for (let i = 0; i < ss.length; i++) {
+        for (let i = 0; i < 2 ; i++) { // ss.length
             vertices.push([])
             edges.push([])
         }
-        let value = ss[ss.length - 1]
+
+        var as_participator=new Edge_beam(prior) // no logging hopefully. Clone . 
+        let last = ss[ss.length - 1]
         for (let i = 0; i < ss.length; i++) { // going around ( not tree descent ) . i-- would better align index into vs and es, but does not work with % in C . JRISC does not care, though.
+            const current = ss[i]; // when I want the edge to have the index of the vertex it comes from, I should keep this (current line) code because alternatives are bigger. But uh, I need a last_edge variable. Probably this is a hint that forEach really should count down. Then last anything is simply [0] (offset addressing mode is not free on jaguar). And the loop is DEC; JnoCarry . I should get rid of any repeated code. Or is there any other last, current code? Do I think of the old versions?
             // one edge(1) cuts face. Then another edge(2) cuts further. Has not children and no "cutBy". 2 may be dangling. Not cut. Just extended until it hit something
-            if (value!=ss[i]){
-                edges[value].push(this.es[i])
+            if (last!=current){
+                edges[last].push(this.es[i])  // last side, not last index. If this is the first crossing, the push will push it into the spot i. This is arbitrary, but helps with debugging
                 let cut:Vec3
                 if ( this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) { // for my infinite precision floats and memory usage I cannot allow dupes, even if logic would have no problems with this
                     cut = this.es[i].child[0].ends[1];
@@ -213,18 +217,35 @@ class Face_with_children { // needs generic? extends Polygon {
                     if (cut.v[2]<0) cut.Flip() //v= cut.v.map(c=>-c)  // todo: 
                 }
 
-                for (let k = 0; k < 2; k++) {
-                    vertices[value].push(cut)
-                    edges[ss[value]].push(this.es[i].child[k])
-                    var as_participator=new Edge_beam(prior) // no logging hopefully. Clone
-                    as_participator.vs[k]=cut   // for logging I need to know if this edge is flipped ( the vec3 normal )
-                    edges[ss[value]].push(prior)
-                    value = ss[i]
+                //for (let k = 0; k < 2; k++) 
+                {
+                    let k=this.es[i].vs[1]== this.vs[i]?0:1; // could edge children run counter the face loop (flipped)?
+                    
+                    const child0 = this.es[i].child[k];
+                    if (child0!=null)
+                        {
+                    let l = child0.line.normal3d.v        
+                            edges[last].push(child0)
+
+                        } // leading to
+                    vertices[last].push(cut)                    
+                    as_participator.vs[k]=cut  // will be updated twice   // for logging I need to know if this edge is flipped ( the vec3 normal )
+                    let l = as_participator.line.normal3d.v
+                    edges[current].push(as_participator)  // leading to
+                    vertices[current].push(cut)
+                    const child1 = this.es[i].child[1 - k];
+                    if (child1!=null){
+                     l = child1.line.normal3d.v  // only 1 child. The edge pass outputs this if an edge falls completly to one side. Todo: don't waste RAM on this? Store a bit sequence about the complete falls
+                    edges[current].push(child1)
+                }
                 }
             } else {
-                edges[ss[i]].push(this.es[i])
+                let l = this.es[i].line.normal3d.v
+                edges[current].push(this.es[i])
             }
-            vertices[ss[i]].push(this.vs[i])  // edge leading to vertex. Vertex is on the other side
+            vertices[current].push(this.vs[i])  // edge leading to vertex. Vertex is on the other side
+
+            last = current            
         }
 
         for(let k=0;k<2;k++){
