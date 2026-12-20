@@ -56,21 +56,26 @@ class Face_with_children { // needs generic? extends Polygon {
     es: Edge_with_children[];
     vs: Vec3[];  // ends
     orginal:boolean[]; // fix
+    rgb: number[];
       
     // My clever short cuts don't work. Just like in the floating point nummeric version and for edges I need "ends". Cut down vertices
     // while cutting still copy from the edges, but I need pointer arithmetic. Index to index based code is unreadable
 
 
     constructor(p: Polygon);
-    constructor(p: Vec3[], edges?: Edge_beam[], log_para?:number);
-    constructor(p: Polygon | Vec3[], edges?: Edge_beam[], log_para=0){ // |Face_with_children
+    constructor(p: Vec3[], edges?: Edge_beam[], log_para?:number,rgb?:number[]);
+    constructor(p: Polygon | Vec3[], edges?: Edge_beam[], log_para=0,rgb=[0.9,0.2,0.9]){ // |Face_with_children
+
+        if (log_para) this.log_para=log_para;
+        if (rgb) this.rgb=rgb;        
+
         if (Array.isArray(p)) {
             // vertices can be moved by mouse or real game
             // back face culling / decide ( better change back color. Culling is bad for debug)
             this.vs = p; // originally, we have real vertices. So inner product is cheap. Still try to reuse one of them because of the transformation chain.
             this.es = (edges ?? []) as unknown as Edge_with_children[];
             console.log(this.vs.length , this.es.length)
-            this.ToCanvas(log_para)
+            this.ToCanvas(log_para,rgb)
             if (this.vs.length != this.es.length){
         // cant see where error comes from. Need log        throw " not the same"
             }
@@ -91,8 +96,7 @@ class Face_with_children { // needs generic? extends Polygon {
                 throw " not the same"
             }        
         
-        if (log_para) this.log_para=log_para;
-        this.ToCanvas(this.log_para)
+        this.ToCanvas(this.log_para,this.rgb)
     }
 
     /* looks like I decided to associate(same index) edges with their last vertex
@@ -105,8 +109,10 @@ class Face_with_children { // needs generic? extends Polygon {
 
     private meet(prior: Edge_beam): number {        
         const l = this.es.length; var side = -1
+        for(var desp=0;desp<2;desp++) {
         for (var e = 0; e < l; e++) {
-            if (this.es[e].line == prior.line) { // meet
+            if ((desp==0 && this.es[e].line == prior.line) || ( desp==1 && prior.vs.indexOf(this.vs[e]) >= 0 )) { // meet
+                console.log("Meet ", desp)
                 // was for debugging edges this.fix[i]=true
                 // edge[0] is between vertex[0] and ? [1]                
                 for(var desperation=0;desperation<1;desperation++) {
@@ -121,7 +127,11 @@ class Face_with_children { // needs generic? extends Polygon {
                         //}
                     }
                 }
-
+            }
+        }
+        }
+        return side
+    }
                 // // going by edges 
                 // // they have ends. Construction of the tree makes it, that we got T joints. Only one edge is cut.
                 // // minimal information is great. The face references these existing edges, we just need to live on the actual node of edge_with_children ( not beam)
@@ -146,12 +156,10 @@ class Face_with_children { // needs generic? extends Polygon {
                 //     //}
                 // }
 
-            }
-        }
-    }
 
 
-        reach(prior: Edge_with_children) {
+
+    reach(prior: Edge_with_children) {
         var children = this.decide(prior)
 
         children.forEach((child, i) => {
@@ -175,7 +183,7 @@ class Face_with_children { // needs generic? extends Polygon {
 
     private decide(prior: Edge_beam): ChildrenF {
         var child: ChildrenF = [null, null] 
-        var side= this.meet(prior)
+        var side= this.meet(prior)  // meet an edge. Todo: vertex touches edge
         if (side >=0){
             child[side] = this;
             return child
@@ -185,11 +193,11 @@ class Face_with_children { // needs generic? extends Polygon {
         var splitter = prior.line.normal3d
         const sides = [0, 0]
 
-        // perhaps no necessary for more than one vertex
+        // perhaps not necessary for more than one vertex
         for (var j = 0; j < this.vs.length; j++) {
             sides[j] = splitter.innerProduct(this.vs[j]) // this hack20261025 only works if you clip everything to a near plane: * Math.sign((this.ends[j].v[2])) // ray pointing backwards. Todo: why ends have wrong sign? It depends on vertex order of cutting edge! But how do I correct it for full 4pi sphere?
         }
-        const ss = sides.map(s=>Edge_with_children.sign_c(s))
+        const ss = sides.map(s=>Math.sign(s) ) //Edge_with_children.sign_c(s))
 
         let vertices:Vec3[][]=[]
         let edges:Edge_beam[][]=[]
@@ -203,7 +211,7 @@ class Face_with_children { // needs generic? extends Polygon {
         for (let i = 0; i < ss.length; i++) { // going around ( not tree descent ) . i-- would better align index into vs and es, but does not work with % in C . JRISC does not care, though.
             const current = ss[i]; // when I want the edge to have the index of the vertex it comes from, I should keep this (current line) code because alternatives are bigger. But uh, I need a last_edge variable. Probably this is a hint that forEach really should count down. Then last anything is simply [0] (offset addressing mode is not free on jaguar). And the loop is DEC; JnoCarry . I should get rid of any repeated code. Or is there any other last, current code? Do I think of the old versions?
             // one edge(1) cuts face. Then another edge(2) cuts further. Has not children and no "cutBy". 2 may be dangling. Not cut. Just extended until it hit something
-            if (last!=current){
+            if (last!=current && current!=0){
                 edges[last].push(this.es[i])  // last side, not last index. If this is the first crossing, the push will push it into the spot i. This is arbitrary, but helps with debugging
                 let cut:Vec3
                 if ( this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) { // for my infinite precision floats and memory usage I cannot allow dupes, even if logic would have no problems with this
@@ -245,7 +253,7 @@ class Face_with_children { // needs generic? extends Polygon {
             }
             vertices[current].push(this.vs[i])  // edge leading to vertex. Vertex is on the other side
 
-            last = current            
+            if (current!=0) last = current            
         }
 
         for(let k=0;k<2;k++){
@@ -256,7 +264,10 @@ class Face_with_children { // needs generic? extends Polygon {
         }
 
         for(let k=0;k<2;k++){
-            let f=new Face_with_children(vertices[k],edges[k], this.log_para+2)
+            if (! this.rgb ) throw "I cant debug undefined";
+            const rgb = this.rgb?.map( (c,i)=> Math.abs(k*2-i)==0 ? c : c-0.2 );
+
+            let f=new Face_with_children(vertices[k],edges[k], this.log_para+2 , rgb)
             child[k]=f
         }        
         return child
@@ -270,7 +281,7 @@ class Face_with_children { // needs generic? extends Polygon {
         // }       
     }
 
-    ToCanvas(log_para=0){
+    ToCanvas(log_para = 0, rgb?: number[]){
         const ctx = CanvasObject_flat.ctx
         let shrunk=this.es.map((e,i)=>{            
             let l = e.line.normal3d.v
@@ -298,8 +309,11 @@ class Face_with_children { // needs generic? extends Polygon {
             // t[1]=v[1]
             return t
         } );
-
-        ctx.strokeStyle = '#bbb'
+        rgb[1]=Math.random()
+        console.log("rgb",rgb)
+        ctx.beginPath()
+        ctx.strokeStyle = rgb!=null ? "rgb("+ rgb.map(n=> (Math.max(0,Math.min(1,n))*256) ).join(",") +")"  : '#bbb'
+        
         ctx.moveTo(...(px[i++]))
         while(i<px.length) {ctx.lineTo(...(px[i++]))}
             ctx.closePath()
