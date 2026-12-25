@@ -253,14 +253,24 @@ export class LogParallelLines implements Drawable{
 }
 
 export class Circled implements Drawable {
+	canvas: CanvasRenderingContext2D;
 	// short cut this hook
 	log_view(perspective: Vec2): number[] {		
 		return perspective.v;
 	}
+	constructor(canvas: CanvasRenderingContext2D ){
+		this.canvas=canvas
+	}
 
 	radius = 3
-	draw(ctx: CanvasRenderingContext2D, coords: any[]) {
+	draw(ctxP: CanvasRenderingContext2D, coords: any[]) {
+		const ctx=this.canvas??ctxP ;
+
+		ctx.beginPath();
 		ctx.arc(coords[0], coords[1], this.radius, 0, Math.PI * 2);
+		ctx.stroke();
+
+		
 		return
 	}
 
