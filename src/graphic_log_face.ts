@@ -111,11 +111,11 @@ class Face_with_children { // needs generic? extends Polygon {
         const l = this.es.length; var side = -1
         for(var desp=0;desp<2;desp++) {
         for (var e = 0; e < l; e++) {
-            if ((desp==0 && this.es[e].line == prior.line) || ( desp==1 && prior.vs.indexOf(this.vs[e]) >= 0 )) { // meet
+            if ((desp==0 && this.es[e].line == prior.line) ) { //  this has to be done in the later loop || ( desp==1 && prior.vs.indexOf(this.vs[e]) >= 0 )) { // meet
                 console.log("Meet ", desp)
                 // was for debugging edges this.fix[i]=true
                 // edge[0] is between vertex[0] and ? [1]                
-                for(var desperation=0;desperation<1;desperation++) {
+                //for(var desperation=0;desperation<1;desperation++) {
                     let v = e + 1 // other vertices. Perhaps we inherited one of the original vertices
                     for (var i = 0; i < l - 2 ; i++,v++) {
                         if (v >= l) v -= l
@@ -126,7 +126,7 @@ class Face_with_children { // needs generic? extends Polygon {
                             return side
                         //}
                     }
-                }
+                //}
             }
         }
         }
@@ -162,7 +162,7 @@ class Face_with_children { // needs generic? extends Polygon {
     reach(prior: Edge_with_children) {
         var children = this.decide(prior)
 
-        children.forEach((child, i) => {
+        children?.forEach((child, i) => {
             if (child == null) return
             //console.log(i)
             var p = prior.child[i]  // argument
@@ -212,24 +212,67 @@ class Face_with_children { // needs generic? extends Polygon {
         for(var i=ss.length - 2;i>=0 && last_n0==0;i--){
             last_n0 = ss[i] 
         }
+        let curr_n0 =last_n0
 
         let last_vertex=this.vs[this.vs.length-1] // source
         if (ss.length != this.vs.length) throw "those must be equal"
         for (let i = 0; i < ss.length; i++) { // going around ( not tree descent ) . i-- would better align index into vs and es, but does not work with % in C . JRISC does not care, though.
             const current = ss[i]; // current when I want the edge to have the index of the vertex it comes from, I should keep this (current line) code because alternatives are bigger. But uh, I need a last_edge variable. Probably this is a hint that forEach really should count down. Then last anything is simply [0] (offset addressing mode is not free on jaguar). And the loop is DEC; JnoCarry . I should get rid of any repeated code. Or is there any other last, current code? Do I think of the old versions?
+            if (current!=0) curr_n0 = current
             if (last!=0) last_n0 = last
 
             // target
+            if (last_n0==0 || curr_n0==0){
+                let _=0
+                console.warn("all vertices on decider edge")
+                return
+            }
             const vertx_last = vertx[(last_n0+1)/2];
             const edges_last = edges[(last_n0+1)/2]
-            const edges_curr = edges[(current+1)/2];
-            const vertx_curr = vertx[(current+1)/2]            
+            const edges_curr = edges[(curr_n0+1)/2];
+            const vertx_curr = vertx[(curr_n0+1)/2]            
 
             const change = Math.abs(current - last);
             // one edge(1) cuts face. Then another edge(2) cuts further. Has not children and no "cutBy". 2 may be dangling. Not cut. Just extended until it hit something
             // same as BSP.ts \ node_perinsert \ decide face
             if (change > 0) //(last!=current && current!=0)
             {
+                //let k = this.es[i].vs[1] == this.vs[i] ? 0 : 1; // could edge children run counter the face loop (flipped)? // TODO doe vs have any meaning? what about ends:
+                // the code in Edge_WithChildren is pretty clear about the fact, that what we thing of "local" EndPoints of the child as it is, is called "Ends" in my code (class). ends can be vertex ( like a real modelled, transformed vertex), or a cut ( like coming from real edges and then a expensive calculation )
+                // But ends of my own edges must match my vertices, all but for the flip because edges can be shared between faces ( dangling edges happen due to splits in grand children in BSP => T-junctions)
+                let k=-1
+                for (let j = 0; j < 2; j++) {
+                    if (!this.es[i]?.ends){
+                        console.warn("edges w/o ends")
+                        if (this.es[i]?.vs[j] == this.vs[i]){ 
+                            console.log("catch")
+                            k = j;
+                        }
+                        let _=0
+                    }else
+                    {
+                        if (this.es[i].ends[j] == this.vs[i]) {
+                            console.log("snatch")
+                            k = j;
+                        } // ends go through slice. Uh I should check that items don't go through slice. TODO: have a vertex comparator which first compares refs and then values ( values are not rounded in my simple examples aka unit tests)
+                        else {
+                            if (this.es[i].ends[j].v.every((c, p) => c == this.vs[i].v[p])) {
+                                console.warn("value equal while not ref equal");
+                                let _ = 0
+                            } else {
+                                console.log("ends ", this.es[i].ends[j].v)
+                                console.log("facv ", this.vs[i].v)
+                                let _ = 0
+                            }
+                        }
+                    }
+                }
+                if (k==-1) {
+                    console.warn("edges should already have gone through the same split")
+                    k=0
+                }
+                //let k =this.es[i].ends[1] == this.vs[i] ? 0 : 1; // for edges for sentimental reasons I kept original vertices. A naive float BSP builder would not. And it was a mistake even here. So now, Ends in children are just vertices on the outside. TODO: rename
+
                 if (change > 1) {
                     
                     edges_last.push(this.es[i])  // last side, not last index. If this is the first crossing, the push will push it into the spot i. This is arbitrary, but helps with debugging
@@ -249,33 +292,38 @@ class Face_with_children { // needs generic? extends Polygon {
 
                     //for (let k = 0; k < 2; k++) 
                     {
-                        let k = this.es[i].vs[1] == this.vs[i] ? 0 : 1; // could edge children run counter the face loop (flipped)?
+                        
 
-                        const child0 = this.es[i].child[k];
-                        if (child0 != null) {
-                            let l = child0.line.normal3d.v
-                            edges_last.push(child0)
+                        const children = this.es[i]?.child ?? [null,null];
+                        const child0 = children[k];
+                        if (child0 == null) console.warn("child0==0")
+                            //let l = child0.line.normal3d.v
+                            edges_last.push(child0 ?? this.es[i]) // for debugging: Is the algorithm buggy, or the cache. Child==0 
 
-                        } // leading to
+                        //} // leading to
                         vertx_last.push(cut)
                         as_participator.vs[k] = cut  // will be updated twice   // for logging I need to know if this edge is flipped ( the vec3 normal )
                         edges_curr.push(as_participator)  // leading to
-                        let l = as_participator.line.normal3d.v
+                        //let l = as_participator.line.normal3d.v
                         
                         vertx_curr.push(cut)
-                        const child1 = this.es[i].child[1 - k];
-                        if (child1 != null) {
-                            l = child1.line.normal3d.v  // only 1 child. The edge pass outputs this if an edge falls completly to one side. Todo: don't waste RAM on this? Store a bit sequence about the complete falls
-                            edges_curr.push(child1)
-                        }
+                        const child1 = children[1 - k];
+                        if (child1 == null) console.warn("child1==0")
+                            //l = child1.line.normal3d.v  // only 1 child. The edge pass outputs this if an edge falls completly to one side. Todo: don't waste RAM on this? Store a bit sequence about the complete falls
+                            edges_curr.push(child1 ?? this.es[i])
+                        //}
                     }
                 } else {
                     if (Math.abs(current - last_n0) > 1) {
-                        let k = this.es[i].vs[1] == this.vs[i] ? 0 : 1; // could edge children run counter the face loop (flipped)?
+                        //let k = this.es[i].vs[1] == this.vs[i] ? 0 : 1; // could edge children run counter the face loop (flipped)?
                         as_participator.vs[k] = last_vertex  // will be updated twice   // for logging I need to know if this edge is flipped ( the vec3 normal )
                         edges_curr.push(as_participator)  // leading to ..
                         vertx_curr.push(last_vertex) // .. vertex
                     } // I need to wait until now to know if we actually cross the border or bounce back 
+
+                    if (! edges_curr){
+                        let _=0
+                    }
                     edges_curr.push(this.es[i])
                 }
             }
@@ -312,9 +360,14 @@ class Face_with_children { // needs generic? extends Polygon {
 
     ToCanvas(log_para = 0, rgb?: number[]){
         const ctx = CanvasObject_flat.ctx
-        let shrunk=this.es.map((e,i)=>{            
-            let l = e.line.normal3d.v.slice()
-            let norm= Math.sqrt( l.slice(0,2).reduce((p,c)=>p+c*c,0) )*log_para
+        let shrunk=this.es.filter(e=>e).  // todo: just for debugging. This should not happen
+        map((e,i)=>{         
+            if (!e) {
+                console.warn("e and line is missing")  
+                return new Vec3([[0,1,1]])
+            }
+            let l = e? e.line.normal3d.v.slice() : [0,1,1]
+            let norm= Math.sqrt( l.slice(0,2).reduce((p,c)=>p+c*c,0) )*log_para*2
             if (e.vs[0]==this.vs[i]){ // flipped
                 l[2]-=norm
             }else{
@@ -339,7 +392,7 @@ class Face_with_children { // needs generic? extends Polygon {
             return t
         } );
 
-        let shrunkz=this.es.map((e,i)=>{            
+        let shrunkz=this.es.filter(e=>e).map((e,i)=>{            
             let l = e.line.normal3d.v.slice()
             // let norm= Math.sqrt( l.slice(0,2).reduce((p,c)=>p+c*c,0) )*log_para
             // if (e.vs[0]==this.vs[i]){ // flipped
@@ -366,7 +419,7 @@ class Face_with_children { // needs generic? extends Polygon {
             return t
         } );        
 
-        let py=this.vs.map( p=> {
+        let py=this.vs.filter(e=>e).map( p=> {
             const v = CanvasHelper.log_view(p.v).v;
             let t:[number,number]=[v[0],v[1]]
             // t[0]=v[0]

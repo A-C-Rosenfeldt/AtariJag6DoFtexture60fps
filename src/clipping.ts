@@ -704,7 +704,7 @@ export class Edge<N extends number> extends CanvasObject{
 			throw "2, please!"
 		}
 		super();
-		this.vs=vs.slice(0);
+		this.vs=vs.slice();
 		if (marker!=null || l!=null)  this.toCanvas(marker,l); // On the one hand, new should be bright like on a CRT RADAR. On the other hand this is implicit.
 	}
 	toCanvas(marker:string=null, l=new SimpleDrawn()){} // abstract
