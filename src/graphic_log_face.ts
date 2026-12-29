@@ -310,8 +310,10 @@ class Face_with_children { // needs generic? extends Polygon {
                     let cut: Vec3
                     // child[i]=null  todo check wyh
                     // if (this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) { // for my infinite precision floats and memory usage I cannot allow dupes, even if logic would have no problems with this
-                    //     cut = this.es[i].child[0].ends[1];
+                         cut = this.es[i].split[0]?.ends[1];
+                         let l = new Circled(canvas.getContext("2d"))
                     // } else 
+                        if (cut==null)
                         { // happens more on sparse screen areas. 
                         // Logging: Let's log this point by drawing a circle around it TODO: cross product -> constructor
                                 Edge_with_children.toCanvasLine(prior,CanvasObject_flat.ctx) 
@@ -319,18 +321,20 @@ class Face_with_children { // needs generic? extends Polygon {
                         console.log("over edge" ,this.es[i].vs.map(v=>v.v))
                         console.log("vertices ",this.vs[i].v,last_vertex.v)
 
-                        let l = new Circled(canvas.getContext("2d"))
+                        
                         //l.log_para=9 // this shifts lines
 
                         cut = this.es[i].line.normal3d.crossProduct(prior.line.normal3d, l)
                         if (cut.v[2] < 0) cut.Flip() //v= cut.v.map(c=>-c)  // todo: 
+                    }else{
+                        cut.toCanvas("rgb(151, 224, 224)",l)
                     }
 
                     //for (let k = 0; k < 2; k++) 
                     {
                         
 
-                        const children = this.es[i]?.child ?? [null,null];
+                        const children = this.es[i]?.split ?? [null,null]; // TODO:
                         const child0 = children[k];
                         if (child0 == null) console.warn("child0==0")
                             //let l = child0.line.normal3d.v

@@ -173,7 +173,7 @@ class Face_with_children {
         //console.log("<")
     }
     decide(prior) {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         var child = [null, null];
         var side = this.meet(prior); // meet an edge. Todo: vertex touches edge
         if (side >= 0) {
@@ -268,22 +268,25 @@ class Face_with_children {
                     let cut;
                     // child[i]=null  todo check wyh
                     // if (this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) { // for my infinite precision floats and memory usage I cannot allow dupes, even if logic would have no problems with this
-                    //     cut = this.es[i].child[0].ends[1];
+                    cut = (_a = this.es[i].split[0]) === null || _a === void 0 ? void 0 : _a.ends[1];
+                    let l = new Circled(canvas.getContext("2d"));
                     // } else 
-                    { // happens more on sparse screen areas. 
+                    if (cut == null) { // happens more on sparse screen areas. 
                         // Logging: Let's log this point by drawing a circle around it TODO: cross product -> constructor
                         Edge_with_children.toCanvasLine(prior, CanvasObject_flat.ctx);
                         console.log("over edge", this.es[i].vs.map(v => v.v));
                         console.log("vertices ", this.vs[i].v, last_vertex.v);
-                        let l = new Circled(canvas.getContext("2d"));
                         //l.log_para=9 // this shifts lines
                         cut = this.es[i].line.normal3d.crossProduct(prior.line.normal3d, l);
                         if (cut.v[2] < 0)
                             cut.Flip(); //v= cut.v.map(c=>-c)  // todo: 
                     }
+                    else {
+                        cut.toCanvas("rgb(151, 224, 224)", l);
+                    }
                     //for (let k = 0; k < 2; k++) 
                     {
-                        const children = (_b = (_a = this.es[i]) === null || _a === void 0 ? void 0 : _a.child) !== null && _b !== void 0 ? _b : [null, null];
+                        const children = (_c = (_b = this.es[i]) === null || _b === void 0 ? void 0 : _b.split) !== null && _c !== void 0 ? _c : [null, null]; // TODO:
                         const child0 = children[k];
                         if (child0 == null)
                             console.warn("child0==0");
@@ -338,7 +341,7 @@ class Face_with_children {
         for (let k = 0; k < 2; k++) {
             if (!this.rgb)
                 throw "I cant debug undefined";
-            const rgb = (_c = this.rgb) === null || _c === void 0 ? void 0 : _c.map((c, i) => Math.abs(k * 2 - i) == 0 ? c : c - 0.2);
+            const rgb = (_d = this.rgb) === null || _d === void 0 ? void 0 : _d.map((c, i) => Math.abs(k * 2 - i) == 0 ? c : c - 0.2);
             let f = new Face_with_children(vertx[k], edges[k], this.log_para + 2, rgb);
             child[k] = f;
         }

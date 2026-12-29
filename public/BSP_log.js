@@ -173,7 +173,8 @@ export class Edge_with_children extends Edge_beam {
     constructor(egb, l) {
         super(egb, null, l);
         this.fix = [false, false]; // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
-        this.child = [null, null];
+        this.child = [null, null]; // BSP_node children
+        this.split = [null, null]; // splits to later finish BSP insert with the face. Now I feel like this two pass thing is only for debugging (very important though). Perhaps it helps to fit code into GPU RAM. This pass could insert edges using some heuristics, while the face goes round? That is a bit lame because in a Triangle I can choose any order and still "go around". Quads hmm, but it is only a heuristics.
         //this.ends = new Array<Vec3>(2)
         // So , I could no decide between tupels and some vector magic at first. TODO slice
         if (egb instanceof Edge_with_children) {
@@ -286,6 +287,7 @@ export class Edge_with_children extends Edge_beam {
             c.fix[1 - i] = true; // for logging
             c.toCanvas(null, l);
             child[ss[i]] = c; //;console.log(ss[0],",",ss[1])
+            this.split[i] = c; // Hook for face  .
         }
         return child;
     }

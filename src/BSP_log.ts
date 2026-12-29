@@ -217,7 +217,8 @@ export class Edge_with_children extends Edge_beam {
     fix: boolean[]=[false,false] // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
     // so the problem is that I don't maintain cuts of extensions
     log_para: number  // number of parellel lines drawn in the graphical log
-    child: Children = [null, null];
+    child: Children = [null, null]; // BSP_node children
+    split: Children = [null, null]; // splits to later finish BSP insert with the face. Now I feel like this two pass thing is only for debugging (very important though). Perhaps it helps to fit code into GPU RAM. This pass could insert edges using some heuristics, while the face goes round? That is a bit lame because in a Triangle I can choose any order and still "go around". Quads hmm, but it is only a heuristics.
     cutbyLine: Vec3;
     constructor(egb: Edge_beam, l?: LogParallelLines) {
         super(egb, null, l);
@@ -349,6 +350,8 @@ export class Edge_with_children extends Edge_beam {
             c.fix[1 - i]=true // for logging
             c.toCanvas(null,l)
             child[ss[i]] = c  //;console.log(ss[0],",",ss[1])
+
+            this.split[i]=c // Hook for face  .
         }
 
         return child
