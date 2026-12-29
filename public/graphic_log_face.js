@@ -194,7 +194,7 @@ class Face_with_children {
             vertx.push([]);
             edges.push([]);
         }
-        var as_participator = new Edge_beam(prior); // no logging hopefully. Clone . 
+        var as_participator = new Edge_with_children(prior); // no logging hopefully. Clone . 
         let last = ss[ss.length - 1];
         let last_n0 = last; // "not 0"
         for (var i = ss.length - 2; i >= 0 && last_n0 == 0; i--) {
@@ -221,7 +221,7 @@ class Face_with_children {
             const edges_last = edges[(last_n0 + 1) / 2];
             const edges_curr = edges[(curr_n0 + 1) / 2];
             const vertx_curr = vertx[(curr_n0 + 1) / 2];
-            console.log("# " + last_n0 + " -> " + curr_n0);
+            console.log("# " + last + " -> " + current);
             const change = Math.abs(current - last);
             // one edge(1) cuts face. Then another edge(2) cuts further. Has not children and no "cutBy". 2 may be dangling. Not cut. Just extended until it hit something
             // same as BSP.ts \ node_perinsert \ decide face
@@ -287,36 +287,36 @@ class Face_with_children {
                     //for (let k = 0; k < 2; k++) 
                     {
                         const children = (_c = (_b = this.es[i]) === null || _b === void 0 ? void 0 : _b.split) !== null && _c !== void 0 ? _c : [null, null]; // TODO:
-                        const child0 = children[k];
+                        const child0 = children[1 - k];
                         if (child0 == null)
                             console.warn("child0==0");
                         //let l = child0.line.normal3d.v
                         edges_last.push(child0 !== null && child0 !== void 0 ? child0 : this.es[i]);
-                        console.log("# edges_last"); // for debugging: Is the algorithm buggy, or the cache. Child==0 
+                        console.log("# edges_last", child0.ends[0].v, child0.ends[1].v); // for debugging: Is the algorithm buggy, or the cache. Child==0 
                         //} // leading to
                         vertx_last.push(cut);
                         console.log("# vertx_last", cut.v);
-                        as_participator.vs[k] = cut; // will be updated twice   // for logging I need to know if this edge is flipped ( the vec3 normal )
+                        as_participator.ends[1 - (curr_n0 + 1) / 2] = cut; // will be updated twice // todo: this k is not really defined. Need to take sign into account  // for logging I need to know if this edge is flipped ( the vec3 normal )
                         edges_curr.push(as_participator);
-                        console.log("# edges_curr"); // leading to
+                        console.log("# edges_curr", as_participator.ends[0].v, as_participator.ends[1].v); // leading to
                         //let l = as_participator.line.normal3d.v
                         vertx_curr.push(cut);
                         console.log("# vertx_curr", cut.v);
-                        const child1 = children[1 - k];
+                        const child1 = children[k];
                         if (child1 == null)
                             console.warn("child1==0");
                         //l = child1.line.normal3d.v  // only 1 child. The edge pass outputs this if an edge falls completly to one side. Todo: don't waste RAM on this? Store a bit sequence about the complete falls
                         edges_curr.push(child1 !== null && child1 !== void 0 ? child1 : this.es[i]);
-                        console.log("# edges_curr");
+                        console.log("# edges_curr", child1.ends[0].v, child1.ends[1].v);
                         //}
                     }
                 }
                 else {
                     if (Math.abs(current - last_n0) > 1) {
                         //let k = this.es[i].vs[1] == this.vs[i] ? 0 : 1; // could edge children run counter the face loop (flipped)?
-                        as_participator.vs[k] = last_vertex; // will be updated twice   // for logging I need to know if this edge is flipped ( the vec3 normal )
+                        as_participator.ends[1 - (curr_n0 + 1) / 2] = last_vertex; // todo: this k is not really defined  // will be updated twice   // for logging I need to know if this edge is flipped ( the vec3 normal )
                         edges_curr.push(as_participator);
-                        console.log("# edges_curr"); // leading to ..
+                        console.log("# edges_curr", as_participator.ends[0].v, as_participator.ends[1].v); // leading to ..
                         vertx_curr.push(last_vertex);
                         console.log("# vertx_curr", last_vertex.v); // .. vertex
                     } // I need to wait until now to know if we actually cross the border or bounce back 
@@ -324,7 +324,7 @@ class Face_with_children {
                         let _ = 0;
                     }
                     edges_curr.push(this.es[i]);
-                    console.log("# edges_curr");
+                    console.log("# edges_curr", this.es[i].ends[0].v, this.es[i].ends[1].v);
                 }
             }
             last_vertex = this.vs[i];
@@ -357,17 +357,23 @@ class Face_with_children {
         const ctx = CanvasObject_flat.ctx;
         let shrunk = this.es.filter(e => e). // todo: just for debugging. This should not happen
             map((e, i) => {
+            var _a, _b;
             if (!e) {
                 console.warn("e and line is missing");
                 return new Vec3([[0, 1, 1]]);
             }
             let l = e ? e.line.normal3d.v.slice() : [0, 1, 1];
             let norm = Math.sqrt(l.slice(0, 2).reduce((p, c) => p + c * c, 0)) * log_para * 2;
-            if (e.vs[0] == this.vs[i]) { // flipped
+            if (((_a = e.ends) !== null && _a !== void 0 ? _a : e.vs)[0] == this.vs[i]) { // flipped
                 l[2] -= norm;
             }
             else {
-                l[2] += norm;
+                if (((_b = e.ends) !== null && _b !== void 0 ? _b : e.vs)[1] == this.vs[i]) {
+                    l[2] += norm;
+                }
+                else {
+                    console.warn("todo: We need the direction of the splitter. As participator");
+                }
             }
             return new Vec3([l]);
         });
@@ -437,15 +443,13 @@ class Face_with_children {
         }
         ctx.closePath();
         ctx.stroke();
-        ctx.beginPath();
-        ctx.strokeStyle = rgb != null ? "rgb(" + rgb.map(n => (Math.max(0, Math.min(1, n)) * 256)).join(",") + ")" : '#bbb';
-        i = 0;
-        ctx.moveTo(...(pz[i++]));
-        while (i < pz.length) {
-            ctx.lineTo(...(pz[i++]));
-        }
-        ctx.closePath();
-        ctx.stroke();
+        // ctx.beginPath()
+        // ctx.strokeStyle = rgb!=null ? "rgb("+ rgb.map(n=> (Math.max(0,Math.min(1,n))*256) ).join(",") +")"  : '#bbb'
+        //    i=0
+        // ctx.moveTo(...(pz[i++]))
+        // while(i<pz.length) {ctx.lineTo(...(pz[i++]))}
+        //     ctx.closePath()
+        // ctx.stroke()        
     }
 }
 class BSPtreeLogFace extends BSPtreeLog {
