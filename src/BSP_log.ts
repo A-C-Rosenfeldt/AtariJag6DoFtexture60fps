@@ -261,13 +261,13 @@ export class Edge_with_children extends Edge_beam {
         //console.log("<")
     }
 
-    public static toCanvasLine(child: Edge_with_children) {
+    public static toCanvasLine(child: Edge_with_children,ctx2?: CanvasRenderingContext2D) {
         const dangling = child.ends.map((e, i) => child.fix[i] ?  null:e ); // reference compare (todo:check against dupes!!),  todo: get rid of joins
         const border_cuts = child.ClipToPortal(false); // todo: make method of .line  //.normal3d..tocavas()
         dangling.forEach((d, i) => {
             if (d != null) {
 
-                const ctx: CanvasRenderingContext2D = CanvasObject.ctx; // CanvasRenderingContext2D,
+                const ctx: CanvasRenderingContext2D = ctx2 ?? CanvasObject.ctx; // CanvasRenderingContext2D,
                 if (ctx != null) {
                     ctx.strokeStyle = "rgba(255, 255, 0, 0.39)"; // rafactor? "#FF0" :  mass test?  "#FF01"
                     ctx.beginPath();

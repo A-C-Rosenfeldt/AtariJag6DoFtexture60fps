@@ -4,13 +4,18 @@ import { BSPnode_line_Beam } from "./BSP.js";
 // can be logged using the line method of canvas. It is a bit dirty because I know that that method uses a math line internally, like I do
 // I need this as a return type later
 // expand edge into line using implicit function: dual vector for inner products. "bra ket"				
-class Edge_beam extends Edge3 {
+export class Edge_beam extends Edge3 {
     constructor(egb, marker, l) {
-        if (egb instanceof Edge3) // If I ever go back to optional parameter: truely ?  Because I don't understand null vs typeof( egb )!='undefined' and ? seems to kinda gloss over it
+        if (egb instanceof Edge3) { // If I ever go back to optional parameter: truely ?  Because I don't understand null vs typeof( egb )!='undefined' and ? seems to kinda gloss over it
             super(egb.vs, (typeof marker == 'undefined') ? "#bbb" : marker, l); // null is fed through to actively block drawing, while undefined leads to default actions
-        else //if ( typeof(egb) == typeof([Vertex_OnScreen,Vertex_OnScreen]))  // string comparison !? runtime !! Compiler does not need it
+            this.line = new BSPnode_line_Beam(this.vs);
+            //egb.line=this.line // link for poly
+            this.edge3 = egb; // My language better supports in-place derivative of an object. Ruby?
+        }
+        else { //if ( typeof(egb) == typeof([Vertex_OnScreen,Vertex_OnScreen]))  // string comparison !? runtime !! Compiler does not need it
             super(egb); // but why does this even compile?
-        this.line = new BSPnode_line_Beam(this.vs);
+            this.line = new BSPnode_line_Beam(this.vs);
+        }
     }
     // taken from BSP.ts . This is for portals / sectors .. not generic trees. Screen borders do not feel like a tree to me. Perhaps there are more applications (bounding box?) where the parents appear as a portal rather than scrambled edges
     ClipToPortal(verbose = true) {
@@ -164,12 +169,11 @@ class Edge_beam extends Edge3 {
 }
 /* cut back: edge intersection("cut") with borders . I need this for debugging. Make it real?			log:  color : blue for edge and borderCuts
 *  endcap -- edge --    // with endcap -> [ vertex |  cut ]*/
-class Edge_with_children extends Edge_beam {
+export class Edge_with_children extends Edge_beam {
     constructor(egb, l) {
         super(egb, null, l);
         this.fix = [false, false]; // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
         this.child = [null, null];
-        this.sign_c = (n) => Math.min(1, 1 + Math.sign(n)); // convention like sign flag on 6502 and JRISC
         //this.ends = new Array<Vec3>(2)
         // So , I could no decide between tupels and some vector magic at first. TODO slice
         if (egb instanceof Edge_with_children) {
@@ -207,16 +211,16 @@ class Edge_with_children extends Edge_beam {
         });
         //console.log("<")
     }
-    static toCanvasLine(child) {
+    static toCanvasLine(child, ctx2) {
         const dangling = child.ends.map((e, i) => child.fix[i] ? null : e); // reference compare (todo:check against dupes!!),  todo: get rid of joins
         const border_cuts = child.ClipToPortal(false); // todo: make method of .line  //.normal3d..tocavas()
         dangling.forEach((d, i) => {
             if (d != null) {
-                const ctx = CanvasObject.ctx; // CanvasRenderingContext2D,
+                const ctx = ctx2 !== null && ctx2 !== void 0 ? ctx2 : CanvasObject.ctx; // CanvasRenderingContext2D,
                 if (ctx != null) {
                     ctx.strokeStyle = "rgba(255, 255, 0, 0.39)"; // rafactor? "#FF0" :  mass test?  "#FF01"
                     ctx.beginPath();
-                    const n = CanvasHelper.log_view(d.v, null);
+                    const n = CanvasHelper.log_view(d.v, null).v;
                     ctx.moveTo(n[0], n[1]);
                     const b = border_cuts[i].v;
                     ctx.lineTo(b[0] + CanvasObject.screen[0] / 2, b[1] + CanvasObject.screen[1] / 2); // todo: unify with logview
@@ -233,7 +237,7 @@ class Edge_with_children extends Edge_beam {
             for (var i = 0; i < this.vs.length; i++) {
                 if (this.vs[i] == prior.vs[j]) { // only one vertex should be shared. Otherwise I would have a dupe edge. Todo: check
                     this.fix[i] = true;
-                    const side = this.sign_c(prior.line.normal3d.innerProduct(this.vs[1 - i]));
+                    const side = Edge_with_children.sign_c(prior.line.normal3d.innerProduct(this.vs[1 - i]));
                     child[side] = this; // this looks weird todo "admit themselves to the hospital"
                     return child;
                 }
@@ -245,34 +249,16 @@ class Edge_with_children extends Edge_beam {
         for (var j = 0; j < this.ends.length; j++) {
             sides[j] = splitter.innerProduct(this.ends[j]); // this hack20261025 only works if you clip everything to a near plane: * Math.sign((this.ends[j].v[2])) // ray pointing backwards. Todo: why ends have wrong sign? It depends on vertex order of cutting edge! But how do I correct it for full 4pi sphere?
         }
-        const ss = sides.map(s => this.sign_c(s));
+        const ss = sides.map(s => Edge_with_children.sign_c(s));
         if (ss[0] == ss[1]) {
             //const side = s0 ? 1 : 0
             child[ss[0]] = this; // this looks weird todo "admit themselves to the hospital"
             return child;
         }
-        var l = new LogParallelLines();
-        l.log_para = this.log_para; // pixels are small. Debugging steps are not smaller. Advance always. I don't like ticks, I mean aggressive rounding to make things look going step by step (easy)
-        // if (l.log_para>4 ) return child  // todo  only for debug
-        // if (l.log_para>1 ){
-        //         let brek=true
-        //         this.ends.forEach(e=>e.toCanvas("#FFF"))
-        //         const border_cuts=prior.ClipToPortal()
-        //         const ctx: CanvasRenderingContext2D = CanvasObject.ctx; // CanvasRenderingContext2D,
-        //         if (ctx != null) {
-        //             ctx.strokeStyle = "rgba(25, 25, 255, 1)"; // rafactor? "#FF0" :  mass test?  "#FF01"
-        //             ctx.beginPath();
-        //             let b = border_cuts[0].v;
-        //             console.log(b)
-        //             ctx.moveTo(b[0]+CanvasObject.screen[0]/2, b[1]+CanvasObject.screen[1]/2); // todo: unify with logview
-        //             b = border_cuts[1].v;
-        //             console.log(b)
-        //             ctx.lineTo(b[0]+CanvasObject.screen[0]/2, b[1]+CanvasObject.screen[1]/2); // todo: unify with logview
-        //             ctx.stroke();
-        //         }
-        //         brek=brek
-        // }  // todo  only for debug
-        l.normal = this.line.normal3d;
+        this.cutbyLine = splitter;
+        var l = new LogParallelLines(this.log_para, this.line.normal3d);
+        // l.log_para = this.log_para  // pixels are small. Debugging steps are not smaller. Advance always. I don't like ticks, I mean aggressive rounding to make things look going step by step (easy)
+        // l.normal = this.line.normal3d
         var cross = this.line.normal3d.crossProduct(splitter, l); // this should log at para=1 ( odd/even)
         //var v=new Vertex_OnScreen(cross) // logging
         //correct sign (orientation) of the end vector . The cross products seem to describe an infinite line, but we kinda need a ray to the camera, that means having a meaningful (correct) orientation. This should work in 3d with fly throughs
@@ -290,7 +276,7 @@ class Edge_with_children extends Edge_beam {
         const application = cross.innerProduct(separator);
         if ((application < 0) != (checkSigns[0] < 0)) {
             // cross=cross.scalarProduct(-1) // type problem
-            cross.v = cross.v.map(c => -c); // todo: consider vec3.flip() if necessary at other places
+            cross.Flip(); // .v=cross.v.map(c=>-c)
         }
         // console.log("cross",cross.v)
         // console.log("application",application) 
@@ -304,27 +290,37 @@ class Edge_with_children extends Edge_beam {
         return child;
     }
     toCanvas(marker = null, l) {
+        var _a;
         let ctx = CanvasObject.ctx; //ctx: CanvasRenderingContext2D): void {
-        const coords = this.ends.map(v => CanvasHelper.log_view(v.v, l)); // CanvasObject
+        //console.log( "ends: "+this.ends+ " vs "+this.vs )
+        const coords = ((_a = this.ends) !== null && _a !== void 0 ? _a : this.vs // for faces we just need links. Duct type? I was so happy to use a references for the edge only pass            
+        ).map(v => {
+            const p = CanvasHelper.log_view(v.v);
+            const r = l.log_view(p);
+            return r;
+        }); // CanvasObject
         if (marker == null) {
             var marker = "rgb(";
             for (let i = 0; i < 3; i++)
                 marker += (Math.round((Math.random() * 200)) + 55).toFixed(0) + " ";
             marker += ")"; //"#" + cst + "2")  //??"#8e8"
         }
-        super.toCanvasInner(coords, marker, l);
+        super.toCanvasInner(coords, marker);
     }
 }
+Edge_with_children.sign_c = (n) => Math.min(1, 1 + Math.sign(n)); // convention like sign flag on 6502 and JRISC
 export class BSPtreeLog {
     constructor() {
         this.root = null; // isn't it 'undefined' otherwise?
     }
     insertPolygonEdgeByEdge(p, ID) {
         //const n = new BSPnode_perInsert(ID)
-        p.es.forEach(e => {
+        // Todo: don't insert duplicates!
+        p.es.forEach((e, i) => {
             //let en = new BSPnode_edge(e)   not compatible with 3d math
             const b = new Edge_beam(e);
             const n = new Edge_with_children(b); // Node_CreateFromVecs(e, ID);
+            p.es[i] = n; // for faces only, not used by edge BSP. I write this as in-place . TODO: move elsewhere?
             // So I thought about DontRepeatYourself, but found no easy way out. This is a rather generic null check. I do it on root an leaf. Root is just different ( see properties ). The first edge loaded needs to go somewhere. I need an object in the loader: the tree.
             //  Yeah, C-strings are just a pointer to the first char, but we moved on to C++ and Rust. It is like this nasty default initialisation of properties. It is still KISS!
             if (this.root == null) {

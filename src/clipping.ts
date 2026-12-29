@@ -262,7 +262,7 @@ export class Circled implements Drawable {
 		this.canvas=canvas
 	}
 
-	radius = 3
+	radius = 10
 	draw(ctxP: CanvasRenderingContext2D, coords: any[]) {
 		const ctx=this.canvas??ctxP ;
 

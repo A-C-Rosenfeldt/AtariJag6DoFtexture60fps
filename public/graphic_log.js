@@ -2,8 +2,14 @@
 import { CanvasObject, Vec3, Edge3 } from "./clipping.js";
 import { Polygon } from "./BSP.js";
 import { BSPtreeLog } from "./BSP_log.js";
+import { BSPtreeFace, CanvasObject_flat } from "./graphic_log_face.js";
 const canvas = document.getElementById("Canvas2d");
-CanvasObject.ctx = canvas.getContext("2d");
+{
+    const context = canvas.getContext("2d");
+    if (!context)
+        throw new Error("Unable to get 2D canvas context");
+    CanvasObject.ctx = context;
+}
 /* console.log("pre")
 var vs = [new Vec2([[-10, 0]]), new Vec2([[+10, 0]])];
 console.log("post");
@@ -95,7 +101,7 @@ const add_poly_sequen = (event) => {
                     window.push(vs[0]);
                 }
                 else {
-                    window.push(new Vec3([vertex.slice(1).concat(1)], "rgb(143, 90, 31)")); // Any later new creates dupes, unfortunately
+                    window.push(new Vec3([vertex.slice(1).concat(1)], "rgb(143, 90, 31)")); // Any later new() creates dupes, unfortunately
                 }
             }
             // new vertex
@@ -132,6 +138,8 @@ const add_poly_sequen = (event) => {
             // so this is weird. What if I close a hole? What if it has 3 edges? So closure of the loop may not be necessary.            
         }
     });
+    // So, vs.lenght != es.length. Also I wrote code which expects vs[i] to be the target of es[i]. Checking in CTOR. Now trial and error led to
+    polygon.vs.shift();
     // old: BSP
     //bspTree.insertPolygonLean(polygon,sequence)
     // new: the BSP is not fat anymore. The root node is just an edge node. All other graphical elements are first class citizens, too. The frustum/pyramid borders are independent because the beam tree is only one way. Also the beam tree is supposed to replace the portal. I only have it for debugging. Same thing for portals or even some scanline stuff. No NDC in my Jaguar Engine. So the borders are not always there. 
@@ -139,12 +147,12 @@ const add_poly_sequen = (event) => {
     bspTree.insertPolygonEdgeByEdge(polygon, sequence);
 };
 const replay_poly_sequen = (event) => {
-    const ctx = CanvasObject.ctx;
+    const ctx = CanvasObject_flat.ctx;
     if (ctx)
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-    bspTree = new BSPtreeLog(); //BSPtree()
+    let bspTreeF = new BSPtreeFace(); //BSPtree()
     polygons.forEach((polygon, sequence) => {
-        bspTree.insertPolygonEdgeByEdge(polygon, -2);
+        bspTreeF.insertPolygonFace(polygon, bspTree);
     });
 };
 //console.log("undeg",sequence-1-vertex[0],vertex[1],sequence,vertex)

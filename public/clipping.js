@@ -8,20 +8,14 @@ export class CanvasObject {
 CanvasObject.screen = [640, 480];
 CanvasObject.slowmo_ms = 0;
 export class CanvasHelper {
-    static log_view(v, l, hsize = 0) {
+    static log_view(v, hsize = 0) {
         const m = 1; // Math.max(...s); I dunno why I don't get used to NDC
         //let coords=this.v.map( (w,i)=>s[i]+m*w/this.v[2])    // square pixels. NDC strikes again .. almost
         //ctx.fillRect( coords[0], coords[1], 2*hsize+1, 2*hsize+1)
         const center = new Vec2([CanvasObject.screen.map(full => full / 2 - hsize)]);
         const perspective = new Vec2([v.slice(0, 2)]).scalarProduct(1 / v[2]);
         perspective.add(center);
-        if (l) {
-            const proj = new Vec2([l.normal.v.slice(0, 2)]);
-            const shift = proj.scalarProduct(3 * l.log_para / Math.sqrt(proj.innerProduct(proj))); // Edge with length=0 should be caught on model load / 3d -> 2d projection
-            perspective.add(shift);
-        }
-        const coords = perspective.v.concat(2 * hsize + 1); // poor mans argument spread
-        return coords;
+        return perspective;
     }
 }
 export class Vec extends CanvasObject {
@@ -123,9 +117,58 @@ export class Vec2 extends Vec {
         return [this.v[1], -this.v[0], 1];
     }
 }
+export class SimpleDrawn {
+    log_view(perspective) {
+        return perspective.v;
+    }
+    draw(ctx, coords) {
+        //const c2 = 2 * hsize + 1;
+        ctx.fillRect(coords[0], coords[1], coords[2], coords[2]);
+    }
+}
 export class LogParallelLines {
+    constructor(log_para, normal) {
+        this.log_para = log_para;
+        this.normal = normal;
+    }
+    log_view(perspective) {
+        const hsize = 3;
+        const l = this;
+        //const perspective=CanvasHelper.log_view(v,hsize)
+        const proj = new Vec2([l.normal.v.slice(0, 2)]);
+        const shift = proj.scalarProduct(3 * l.log_para / Math.sqrt(proj.innerProduct(proj))); // Edge with length=0 should be caught on model load / 3d -> 2d projection
+        perspective.add(shift);
+        const coords = perspective.v.concat(2 * hsize + 1); // poor mans argument spread
+        return coords;
+    }
+    draw(ctx, coords) {
+        //const c2 = 2 * hsize + 1;
+        ctx.fillRect(coords[0], coords[1], coords[2], coords[2]);
+    }
+}
+export class Circled {
+    // short cut this hook
+    log_view(perspective) {
+        return perspective.v;
+    }
+    constructor(canvas) {
+        this.radius = 10;
+        this.canvas = canvas;
+    }
+    draw(ctxP, coords) {
+        var _a;
+        const ctx = (_a = this.canvas) !== null && _a !== void 0 ? _a : ctxP;
+        ctx.beginPath();
+        ctx.arc(coords[0], coords[1], this.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        return;
+    }
 }
 export class Vec3 extends Vec {
+    Flip() {
+        for (let i = 0; i < 3; i++)
+            this.v[i] = -this.v[i];
+    }
     // normals are part of an edge. I could draw them, but I'd rather draw the edge (shorter).
     constructor(points, marker = null, l) {
         super(points);
@@ -149,7 +192,7 @@ export class Vec3 extends Vec {
         }
         return v;
     }
-    toCanvas(marker = null, l) {
+    toCanvas(marker = null, l = new SimpleDrawn()) {
         //if (this.v[2]<=0) return; // makes no sense for cuts ( what is "up" and "down" for a beam?)  // z == 2 . I guess that I have to accept this convention
         var ctx = CanvasObject.ctx; // I can access protected members
         if (ctx == null)
@@ -160,9 +203,15 @@ export class Vec3 extends Vec {
             ctx.fillStyle = marker;
             hsize = 3;
         }
-        const coords = CanvasHelper.log_view(this.v, l, hsize); // poor mans argument spread
-        //const c2 = 2 * hsize + 1;
-        ctx.fillRect(coords[0], coords[1], coords[2], coords[2]);
+        const coords0 = CanvasHelper.log_view(this.v); // poor mans argument spread
+        const coords = l === null || l === void 0 ? void 0 : l.log_view(coords0);
+        l.draw(ctx, coords);
+        // 	if (l && !l.normal) {
+        // 		ctx.arc(coords[0], coords[1], l.log_para, 0, Math.PI * 2);
+        // 		return
+        // 	}
+        // //const c2 = 2 * hsize + 1;
+        // ctx.fillRect(  coords[0], coords[1],coords[2],coords[2])
     }
 }
 export class Vec2_den extends Vec2 {
@@ -486,17 +535,17 @@ class Z_order {
     }
 }
 export class Edge extends CanvasObject {
-    constructor(vs, marker = null, l) {
+    constructor(vs, marker = null, l = new SimpleDrawn()) {
         if (vs.length != 2) {
             throw "2, please!";
         }
         super();
-        this.vs = vs.slice(0);
+        this.vs = vs.slice();
         if (marker != null || l != null)
             this.toCanvas(marker, l); // On the one hand, new should be bright like on a CRT RADAR. On the other hand this is implicit.
     }
-    toCanvas(marker = null, l) { } // abstract
-    toCanvasInner(coords, marker = null, l) {
+    toCanvas(marker = null, l = new SimpleDrawn()) { } // abstract
+    toCanvasInner(coords, marker = null) {
         let ctx = CanvasObject.ctx; //ctx: CanvasRenderingContext2D): void {
         ctx.strokeStyle = marker;
         ctx.beginPath(); // Start a new path
@@ -520,13 +569,18 @@ export class Edge2 extends Edge {
 }
 export class Edge3 extends Edge {
     //	normal:Vec3
-    toCanvas(marker = null, l) {
+    toCanvas(marker = null, l = new SimpleDrawn()) {
         let ctx = CanvasObject.ctx; //ctx: CanvasRenderingContext2D): void {
         // ctx.strokeStyle = '#bbb'
         // ctx.beginPath(); // Start a new path
         // const s = CanvasObject.screen.map(full=>full/2);
         // let coords=this.vs.map(v=>v.v.map( (w,i)=>s[i]+w/v.v[2]))
-        const coords = this.vs.map(v => CanvasHelper.log_view(v.v, l)); // CanvasObject
+        // TODO: simplify after initial debugging
+        const coords = this.vs.map(v => {
+            const p = CanvasHelper.log_view(v.v);
+            const r = l.log_view(p);
+            return r;
+        }); // CanvasObject
         // unused todo
         if (marker == null) {
             var marker = "rgb(";
@@ -535,7 +589,7 @@ export class Edge3 extends Edge {
             marker += ")"; //"#" + cst + "2")
             //??"#8e8"
         }
-        super.toCanvasInner(coords, marker, l);
+        super.toCanvasInner(coords, marker);
     }
 }
 class AroundVertex {

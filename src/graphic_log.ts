@@ -155,6 +155,9 @@ const add_poly_sequen = (event: Event): void => {
         }
     });
 
+    // So, vs.lenght != es.length. Also I wrote code which expects vs[i] to be the target of es[i]. Checking in CTOR. Now trial and error led to
+    polygon.vs.shift()
+
     // old: BSP
     //bspTree.insertPolygonLean(polygon,sequence)
     // new: the BSP is not fat anymore. The root node is just an edge node. All other graphical elements are first class citizens, too. The frustum/pyramid borders are independent because the beam tree is only one way. Also the beam tree is supposed to replace the portal. I only have it for debugging. Same thing for portals or even some scanline stuff. No NDC in my Jaguar Engine. So the borders are not always there. 
