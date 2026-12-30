@@ -9,7 +9,8 @@
 
 
 <body style="background-color: darkslategray;color: antiquewhite;">
-<div style="display: inline-flex;flex-wrap: wrap;">
+<div style="display: flex;flex-direction: column;"></div>
+    <div style="display: inline-flex;flex-wrap: wrap;">
     <div style="background-color: #000000;width:658px; height:498px; ">
         <canvas id="Canvas2d" width="656" height="496" style="border:3px solid #004040;image-rendering: pixelated;
 	    image-rendering: crisp-edges;position:absolute;" class=""></canvas>
@@ -22,8 +23,12 @@
     </div>
 </div>
 
+<div>
 <button id="sequence">insert polygon one by one</button>
 <button id="replay">replay polygon sequence</button>
+</div>
+</div>
+
 <p style="position: relative;top:0px">
     You can drag'n'drop vertices ( tested on desktop )
     So it looks like in debug mode, each stroke appears on the screen.
