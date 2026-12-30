@@ -41,10 +41,10 @@ const fileFormat = [
     [[0, 440, 360], [0, 540, 260], [0, 500, 240]],
     [[0, 400, 260], [1, 2,+1]],
     [[0, 380, 380], [1, 2,+1]],
-    [[0, 500, 380], [1, 0,+1]]
+    [[0, 500, 380], [1, 0,-1]]
     // [[0, 500, 380], [2, 1,+1]],
     // [[0, 500, 380], [3, 2,+1]],
-    , [[1, 2, -1], [4, 0, +1]]
+    , [[1, 0, -1], [4, 0, -1]]
  //   , [[2, 2, +1], [5, 0, -1]]
 //    , [[1, 3, -1], [6, 0, +1]]
     // [[2, 2, +1], [5, 1, +1]],
@@ -96,6 +96,9 @@ const add_poly_sequen = (event: Event): void => {
     //let es_se: Edge2[] = [];
     const closed = poly.concat([poly[0]]); // so I have to set up meshes that there is never a final filler face? TODO
     closed.forEach((verte,i) => {
+        if (sequence==9){
+            console.log("one edge too much was found in 9")
+        }
         const vertex=verte.slice()
 
         let RefOr0 = vertex[0]
@@ -157,6 +160,8 @@ const add_poly_sequen = (event: Event): void => {
 
     // So, vs.lenght != es.length. Also I wrote code which expects vs[i] to be the target of es[i]. Checking in CTOR. Now trial and error led to
     polygon.vs.shift()
+    if (poly[0][0]>0) 
+        polygon.es.shift()
 
     // old: BSP
     //bspTree.insertPolygonLean(polygon,sequence)
@@ -172,6 +177,9 @@ const replay_poly_sequen = (event: Event): void => {
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     let bspTreeF=new BSPtreeFace() //BSPtree()
     polygons.forEach((polygon, sequence) => {
+        if (sequence==9){
+            console.log("strange things happen on the last polygon")
+        }
         bspTreeF.insertPolygonFace(polygon, bspTree)
     })
 };

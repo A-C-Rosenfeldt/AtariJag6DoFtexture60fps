@@ -37,11 +37,11 @@ const fileFormat = [
     [[0, 440, 360], [0, 540, 260], [0, 500, 240]],
     [[0, 400, 260], [1, 2, +1]],
     [[0, 380, 380], [1, 2, +1]],
-    [[0, 500, 380], [1, 0, +1]]
+    [[0, 500, 380], [1, 0, -1]]
     // [[0, 500, 380], [2, 1,+1]],
     // [[0, 500, 380], [3, 2,+1]],
     ,
-    [[1, 2, -1], [4, 0, +1]]
+    [[1, 0, -1], [4, 0, -1]]
     //   , [[2, 2, +1], [5, 0, -1]]
     //    , [[1, 3, -1], [6, 0, +1]]
     // [[2, 2, +1], [5, 1, +1]],
@@ -87,6 +87,9 @@ const add_poly_sequen = (event) => {
     //let es_se: Edge2[] = [];
     const closed = poly.concat([poly[0]]); // so I have to set up meshes that there is never a final filler face? TODO
     closed.forEach((verte, i) => {
+        if (sequence == 9) {
+            console.log("one edge too much was found in 9");
+        }
         const vertex = verte.slice();
         let RefOr0 = vertex[0];
         if (RefOr0 <= 0) {
@@ -140,6 +143,8 @@ const add_poly_sequen = (event) => {
     });
     // So, vs.lenght != es.length. Also I wrote code which expects vs[i] to be the target of es[i]. Checking in CTOR. Now trial and error led to
     polygon.vs.shift();
+    if (poly[0][0] > 0)
+        polygon.es.shift();
     // old: BSP
     //bspTree.insertPolygonLean(polygon,sequence)
     // new: the BSP is not fat anymore. The root node is just an edge node. All other graphical elements are first class citizens, too. The frustum/pyramid borders are independent because the beam tree is only one way. Also the beam tree is supposed to replace the portal. I only have it for debugging. Same thing for portals or even some scanline stuff. No NDC in my Jaguar Engine. So the borders are not always there. 
@@ -152,6 +157,9 @@ const replay_poly_sequen = (event) => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
     let bspTreeF = new BSPtreeFace(); //BSPtree()
     polygons.forEach((polygon, sequence) => {
+        if (sequence == 9) {
+            console.log("strange things happen on the last polygon");
+        }
         bspTreeF.insertPolygonFace(polygon, bspTree);
     });
 };

@@ -104,6 +104,10 @@ class Face_with_children { // needs generic? extends Polygon {
             const l=this.vs.length
             const q = (i - 1 + l) % l;
             //const vp=this.vs[q]
+            if (!this.es[i]){
+                const _=0;
+            }
+
             const matches=this.es[i].vs.map(ev=>this.vs.findIndex(v=>{  // code was buggy before even creating ends 20261229
                if ( v==ev)return true
                const vc= v.v.reduce( (p,c,i)=> p && (c==ev.v[i]), true )
@@ -299,7 +303,7 @@ class Face_with_children { // needs generic? extends Polygon {
                     }
                 }
                 if (k==-1) {
-                    console.warn("edges should already have gone through the same split")
+                    console.warn("edges should already have gone through the same split. Or not? Faces are split more than their edges!")
                     k=0
                 }
                 //let k =this.es[i].ends[1] == this.vs[i] ? 0 : 1; // for edges for sentimental reasons I kept original vertices. A naive float BSP builder would not. And it was a mistake even here. So now, Ends in children are just vertices on the outside. TODO: rename
@@ -310,7 +314,7 @@ class Face_with_children { // needs generic? extends Polygon {
                     let cut: Vec3
                     // child[i]=null  todo check wyh
                     // if (this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) { // for my infinite precision floats and memory usage I cannot allow dupes, even if logic would have no problems with this
-                         cut = this.es[i].split[0]?.ends[1];
+                         cut = this.es[i].split[0]?.ends[1];  // todo: check the splitter for splits because in the edge phase the roles were reversed
                          let l = new Circled(canvas.getContext("2d"))
                     // } else 
                         if (cut==null)
@@ -332,11 +336,17 @@ class Face_with_children { // needs generic? extends Polygon {
 
                     //for (let k = 0; k < 2; k++) 
                     {
-                        
+                        let child0 = this.es[i] //children[1-k];
+                        let child1 = this.es[i] //children[ k];                        
+                        // We only split to later not duplicate the cut calculation. But if this edge wasn't split further, why pretend. "Premature optimization"
+                        if (this.es[i].split) {  // JS falsy still feels weird to me
+                            console.log("split found");
+                            const children = this.es[i].split
+                            if (children[1-k]) child0 = children[1-k];
+                            if (children[ k]) child1 = children[ k];
+                        }else console.log("split not found");
 
-                        const children = this.es[i]?.split ?? [null,null]; // TODO:
-                        const child0 = children[1-k];
-                        if (child0 == null) console.warn("child0==0")
+                        if (child0 == null) console.warn("child0==0. This happens because all edges, even leafs, split all faces. But the edges of the face are not split") // Todo: always check if this is the case here
                             //let l = child0.line.normal3d.v
                             edges_last.push(child0 ?? this.es[i]);console.log("# edges_last",child0.ends[0].v,child0.ends[1].v)  // for debugging: Is the algorithm buggy, or the cache. Child==0 
 
@@ -347,7 +357,7 @@ class Face_with_children { // needs generic? extends Polygon {
                         //let l = as_participator.line.normal3d.v
                         
                         vertx_curr.push(cut);console.log("# vertx_curr",cut.v)
-                        const child1 = children[ k];
+
                         if (child1 == null) console.warn("child1==0")
                             //l = child1.line.normal3d.v  // only 1 child. The edge pass outputs this if an edge falls completly to one side. Todo: don't waste RAM on this? Store a bit sequence about the complete falls
                             edges_curr.push(child1 ?? this.es[i]);console.log("# edges_curr",child1.ends[0].v,child1.ends[1].v)
@@ -366,10 +376,12 @@ class Face_with_children { // needs generic? extends Polygon {
                     }
                     edges_curr.push(this.es[i]);console.log("# edges_curr",this.es[i].ends[0].v,this.es[i].ends[1].v)
                 }
+            }else{
+                edges_curr.push(this.es[i]);console.log("# edges_curr",this.es[i].ends[0].v,this.es[i].ends[1].v)
             }
 
             last_vertex=this.vs[i]
-            vertx_curr.push(last_vertex) ;console.log("# vertx_curr",last_vertex.v) // edge leading to vertex. Vertex is on the other side
+            vertx_curr.push(this.vs[i]) ;console.log("# vertx_curr",this.vs[i].v) // edge leading to vertex. Vertex is on the other side
             last = current            
         }
 
@@ -407,14 +419,25 @@ class Face_with_children { // needs generic? extends Polygon {
                 return new Vec3([[0,1,1]])
             }
             let l = e? e.line.normal3d.v.slice() : [0,1,1]
-            let norm= Math.sqrt( l.slice(0,2).reduce((p,c)=>p+c*c,0) )*log_para*2
+            let norm= Math.sqrt( l.slice(0,2).reduce((p,c)=>p+c*c,0) )*log_para
             if ((e.ends??e.vs)[0]==this.vs[i]){ // flipped
                 l[2]-=norm
-            }else{
+            }else{                
                 if ((e.ends??e.vs)[1]==this.vs[i]){
                     l[2]+=norm
-                }else{
-                    console.warn("todo: We need the direction of the splitter. As participator")
+                }else{                    
+                    // Feels so weird to invest in a debug view. But the gist is great: reuse the edge.line ! Don't let cuts add digits to it!
+                    // this inner product is throw away and only calculated up the precision needed for a decision
+                    const s=this.vs.length
+                    const from=this.vs[(i+s-1)%s]
+                    const forward=from.crossProduct(this.vs[i])
+                    const c=(e.vs)
+                    const dut=c[0].crossProduct(c[1])
+                    const aligned=dut.innerProduct(forward)
+                    const si=Math.sign(aligned)
+                    console.log("sign ",si);//warn("todo: We want the direction of the splitter. As participator. Also faces get split by deeper nodes than edges")
+
+                    l[2]+=norm * si
                 }
             }
             return new Vec3([l])
