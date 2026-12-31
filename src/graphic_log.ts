@@ -96,9 +96,9 @@ const add_poly_sequen = (event: Event): void => {
     //let es_se: Edge2[] = [];
     const closed = poly.concat([poly[0]]); // so I have to set up meshes that there is never a final filler face? TODO
     closed.forEach((verte,i) => {
-        if (sequence==9){
-            console.log("one edge too much was found in 9")
-        }
+        // if (sequence==9){
+        //     console.log("one edge too much was found in 9")
+        // }
         const vertex=verte.slice()
 
         let RefOr0 = vertex[0]
@@ -177,9 +177,9 @@ const replay_poly_sequen = (event: Event): void => {
     if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     let bspTreeF=new BSPtreeFace() //BSPtree()
     polygons.forEach((polygon, sequence) => {
-        if (sequence==9){
-            console.log("strange things happen on the last polygon")
-        }
+        // if (sequence==9){
+        //     console.log("strange things happen on the last polygon")
+        // }
         bspTreeF.insertPolygonFace(polygon, bspTree)
     })
 };

@@ -214,12 +214,12 @@ export class Edge_with_children extends Edge_beam {
     // Not the ends of the line. I think that I don't need them in the algorithm. Then I should not log them (yet). No phantasy data!
     // In the previous version of this code I tried to be clever with immutable, but here I try out plain old pointers
     ends: Vec3[]
-    fix: boolean[]=[false,false] // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
+    fix: Vec3[]=[null,null] // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
     // so the problem is that I don't maintain cuts of extensions
     log_para: number  // number of parellel lines drawn in the graphical log
     child: Children = [null, null]; // BSP_node children
     split: Children = [null, null]; // splits to later finish BSP insert with the face. Now I feel like this two pass thing is only for debugging (very important though). Perhaps it helps to fit code into GPU RAM. This pass could insert edges using some heuristics, while the face goes round? That is a bit lame because in a Triangle I can choose any order and still "go around". Quads hmm, but it is only a heuristics.
-    cutbyLine: Vec3;
+    
     constructor(egb: Edge_beam, l?: LogParallelLines) {
         super(egb, null, l);
 
@@ -293,7 +293,7 @@ export class Edge_with_children extends Edge_beam {
         for (var j = 0; j < prior.vs.length; j++) {
             for (var i = 0; i < this.vs.length; i++) {
                 if (this.vs[i] == prior.vs[j]) { // only one vertex should be shared. Otherwise I would have a dupe edge. Todo: check
-                    this.fix[i]=true
+                    this.fix[i]=prior.line.normal3d
                     const side = Edge_with_children.sign_c(prior.line.normal3d.innerProduct(this.vs[1 - i]))
                     child[side] = this; // this looks weird todo "admit themselves to the hospital"
                     return child
@@ -315,7 +315,7 @@ export class Edge_with_children extends Edge_beam {
             return child
         }
 
-        this.cutbyLine=splitter
+        //this.cutbyLine=splitter
 
         var l = new LogParallelLines(this.log_para, this.line.normal3d)
         // l.log_para = this.log_para  // pixels are small. Debugging steps are not smaller. Advance always. I don't like ticks, I mean aggressive rounding to make things look going step by step (easy)
@@ -347,7 +347,7 @@ export class Edge_with_children extends Edge_beam {
         for (var i = 0; i < this.ends.length; i++) {  // the magic of pointers
             const c = new Edge_with_children(this) //, l)   // the original vertices are still one member acces operation . away // todo: why nothing on canvas
             c.ends[1 - i] = cross   // but the ends point to the correct object
-            c.fix[1 - i]=true // for logging
+            c.fix[1 - i]=prior.line.normal3d // for logging
             c.toCanvas(null,l)
             child[ss[i]] = c  //;console.log(ss[0],",",ss[1])
 
@@ -372,7 +372,40 @@ export class Edge_with_children extends Edge_beam {
             marker+=")";//"#" + cst + "2")  //??"#8e8"
         }
         super.toCanvasInner(coords,marker);
-    }	    
+    }
+    
+    // For Face. Todo: somehow extract from this class. Still I don't want this property to be public?
+    //cutbyLine: Vec3;
+    public findCut(cutbyLine: Vec3): Vec3{  // I should typeDef a dual vector
+        let end:Vec3=null
+        const fix = (this.fix?.find((f, i) => {
+            if (f == cutbyLine) {end= this.ends[i] ?? null;return end}
+            return false
+        } 
+        ))    // undefined makes sense here, but my code cannot use it
+        console.log(" End found :", end?.v)
+        return end
+        // if (end!=null) return null;
+        // // if (this.cutbyLine==null) {
+        // //     if (this.split){
+        // //         const aa=this.split.reduce((p,c)=> p || (c!=null),false)        
+        // //         if (aa) 
+        // //             throw "why split without cut"
+        // //     }
+        // //     return null}  // This code contains a lot of loops. Perhaps compile differently to JRISC. I do it to catch bugs and minimize state: less cutbyline instances in total. Less parameters.
+        // const a=this.split.reduce((p,c)=> p || (c!=null),false)
+        // if (!a) return null
+        // const e=this.split.map((c,i)=> (c.ends)?.[1-i] )
+        // const b=e.find((p)=> p!=null )
+        // if (b!=null) return b
+        // for(let i=0;i<2;i++){ // this is so ugly in TS. Java and C# keep the "continue" useful
+        //     const c=this.split[i]
+        //     if (c==null) continue
+        //     const r=c.findCut(cutbyLine)
+        //     if (r!=null) return r
+        // }
+        // return null
+    }
 }
 
 export class BSPtreeLog {

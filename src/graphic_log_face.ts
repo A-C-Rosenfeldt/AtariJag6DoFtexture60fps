@@ -49,7 +49,7 @@ class Face_with_children { // needs generic? extends Polygon {
     // Not the ends of the line. I think that I don't need them in the algorithm. Then I should not log them (yet). No phantasy data!
     // In the previous version of this code I tried to be clever with immutable, but here I try out plain old pointers
     //ends: Vec3[]
-    fix: boolean[]=[false,false] // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
+   // fix: boolean[]=[false,false] // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
     // so the problem is that I don't maintain cuts of extensions
     log_para=0  // number of parellel lines drawn in the graphical log
     child: ChildrenF = [null, null];
@@ -249,7 +249,7 @@ class Face_with_children { // needs generic? extends Polygon {
 
         let last_vertex=this.vs[this.vs.length-1] // source
         if (ss.length != this.vs.length) throw "those must be equal"
-        console.log("# {")
+        //console.log("# {")
         for (let i = 0; i < ss.length; i++) { // going around ( not tree descent ) . i-- would better align index into vs and es, but does not work with % in C . JRISC does not care, though.
             const current = ss[i]; // current when I want the edge to have the index of the vertex it comes from, I should keep this (current line) code because alternatives are bigger. But uh, I need a last_edge variable. Probably this is a hint that forEach really should count down. Then last anything is simply [0] (offset addressing mode is not free on jaguar). And the loop is DEC; JnoCarry . I should get rid of any repeated code. Or is there any other last, current code? Do I think of the old versions?
             if (current!=0) curr_n0 = current
@@ -265,7 +265,7 @@ class Face_with_children { // needs generic? extends Polygon {
             const edges_last = edges[(last_n0+1)/2]
             const edges_curr = edges[(curr_n0+1)/2];
             const vertx_curr = vertx[(curr_n0+1)/2]       
-            console.log("# "+ last +" -> "+ current)
+            //console.log("# "+ last +" -> "+ current)
 
             const change = Math.abs(current - last);
             // one edge(1) cuts face. Then another edge(2) cuts further. Has not children and no "cutBy". 2 may be dangling. Not cut. Just extended until it hit something
@@ -275,113 +275,92 @@ class Face_with_children { // needs generic? extends Polygon {
                 //let k = this.es[i].vs[1] == this.vs[i] ? 0 : 1; // could edge children run counter the face loop (flipped)? // TODO doe vs have any meaning? what about ends:
                 // the code in Edge_WithChildren is pretty clear about the fact, that what we thing of "local" EndPoints of the child as it is, is called "Ends" in my code (class). ends can be vertex ( like a real modelled, transformed vertex), or a cut ( like coming from real edges and then a expensive calculation )
                 // But ends of my own edges must match my vertices, all but for the flip because edges can be shared between faces ( dangling edges happen due to splits in grand children in BSP => T-junctions)
-                let k=-1
-                for (let j = 0; j < 2; j++) {
-                    if (!this.es[i].ends){
-                        console.log("edges w/o ends")
-                        if (this.es[i].vs[j] == this.vs[i]){ 
-                            console.log("catch")
-                            k = j;
-                        }
-                        let _=0
-                    }else
-                    {
-                        if (this.es[i].ends[j] == this.vs[i]) {
-                            //console.log("snatch")
-                            k = j;
-                        } // ends go through slice. Uh I should check that items don't go through slice. TODO: have a vertex comparator which first compares refs and then values ( values are not rounded in my simple examples aka unit tests)
-                        else {
-                            if (this.es[i].ends[j].v.every((c, p) => c == this.vs[i].v[p])) {
-                                console.warn("value equal while not ref equal");
-                                let _ = 0
-                            } else {
-                                //console.log("ends ", this.es[i].ends[j].v)
-                                //console.log("facv ", this.vs[i].v)
-                                let _ = 0
-                            }
-                        }
-                    }
-                }
-                if (k==-1) {
-                    console.warn("edges should already have gone through the same split. Or not? Faces are split more than their edges!")
-                    k=0
-                }
+                
                 //let k =this.es[i].ends[1] == this.vs[i] ? 0 : 1; // for edges for sentimental reasons I kept original vertices. A naive float BSP builder would not. And it was a mistake even here. So now, Ends in children are just vertices on the outside. TODO: rename
 
                 if (change > 1) {
-                    
-                    // ??? edges_last.push(this.es[i]);console.log("# edges_last")  // last side, not last index. If this is the first crossing, the push will push it into the spot i. This is arbitrary, but helps with debugging
+
+                    // ??? edges_last.push(this.es[i]) //;console.log("# edges_last")  // last side, not last index. If this is the first crossing, the push will push it into the spot i. This is arbitrary, but helps with debugging
                     let cut: Vec3
                     // child[i]=null  todo check wyh
                     // if (this.es[i] instanceof Edge_with_children && this.es[i].cutbyLine == prior.line.normal3d) { // for my infinite precision floats and memory usage I cannot allow dupes, even if logic would have no problems with this
-                         cut = this.es[i].split[0]?.ends[1];  // todo: check the splitter for splits because in the edge phase the roles were reversed
-                         let l = new Circled(canvas.getContext("2d"))
+                    cut = this.es[i].split[0]?.ends[1];  // todo: check the splitter for splits because in the edge phase the roles were reversed
+
                     // } else 
-                        if (cut==null)
-                        { // happens more on sparse screen areas. 
-                        // Logging: Let's log this point by drawing a circle around it TODO: cross product -> constructor
-                                Edge_with_children.toCanvasLine(prior,CanvasObject_flat.ctx) 
+                    if (cut == null) { // happens more on sparse screen areas. 
+                        const reverseCut= prior.findCut(this.es[i].line.normal3d)  // prior to face, but posterior to edge
+                        //console.log("Found reverseCut",reverseCut?.v)
+                        if (reverseCut!=null){
+                            cut=reverseCut
+                        }else{
+                            // Logging: Let's log this point by drawing a circle around it TODO: cross product -> constructor
+                            Edge_with_children.toCanvasLine(prior, CanvasObject_flat.ctx)
 
-                        console.log("over edge" ,this.es[i].vs.map(v=>v.v))
-                        console.log("vertices ",this.vs[i].v,last_vertex.v)
+                            // console.log("over edge", this.es[i].vs.map(v => v.v))
+                            // console.log("vertices ", this.vs[i].v, last_vertex.v)
 
-                        
-                        //l.log_para=9 // this shifts lines
+                            //l.log_para=9 // this shifts lines
 
-                        cut = this.es[i].line.normal3d.crossProduct(prior.line.normal3d, l)
-                        if (cut.v[2] < 0) cut.Flip() //v= cut.v.map(c=>-c)  // todo: 
-                    }else{
-                        cut.toCanvas("rgb(151, 224, 224)",l)
+                            let l = new Circled(canvas.getContext("2d"))
+
+                            cut = this.es[i].line.normal3d.crossProduct(prior.line.normal3d, l)
+                            if (cut.v[2] < 0) cut.Flip() //v= cut.v.map(c=>-c)  // todo: 
+                        }
+                    } else {
+                      //  cut.toCanvas("rgb(151, 224, 224)", l)
                     }
 
                     //for (let k = 0; k < 2; k++) 
                     {
+                        // Now in hindsight this looks just like an optimization to store less pointers in RAM
+                        // But this code has size. Probably counter-productive. It helped debugging faces at the start
                         let child0 = this.es[i] //children[1-k];
                         let child1 = this.es[i] //children[ k];                        
                         // We only split to later not duplicate the cut calculation. But if this edge wasn't split further, why pretend. "Premature optimization"
                         if (this.es[i].split) {  // JS falsy still feels weird to me
                             console.log("split found");
                             const children = this.es[i].split
+                            const k=this.deFlipEdge(i)
                             if (children[1-k]) child0 = children[1-k];
                             if (children[ k]) child1 = children[ k];
                         }else console.log("split not found");
 
                         if (child0 == null) console.warn("child0==0. This happens because all edges, even leafs, split all faces. But the edges of the face are not split") // Todo: always check if this is the case here
                             //let l = child0.line.normal3d.v
-                            edges_last.push(child0 ?? this.es[i]);console.log("# edges_last",child0.ends[0].v,child0.ends[1].v)  // for debugging: Is the algorithm buggy, or the cache. Child==0 
+                            edges_last.push(child0 ?? this.es[i]) //;console.log("# edges_last",child0.ends[0].v,child0.ends[1].v)  // for debugging: Is the algorithm buggy, or the cache. Child==0 
 
                         //} // leading to
-                        vertx_last.push(cut);console.log("# vertx_last",cut.v)
+                        vertx_last.push(cut) //;console.log("# vertx_last",cut.v)
                         as_participator.ends[1-(curr_n0+1)/2] = cut  // will be updated twice // todo: this k is not really defined. Need to take sign into account  // for logging I need to know if this edge is flipped ( the vec3 normal )
-                        edges_curr.push(as_participator);console.log("# edges_curr",as_participator.ends[0].v,as_participator.ends[1].v)   // leading to
+                        edges_curr.push(as_participator) //;console.log("# edges_curr",as_participator.ends[0].v,as_participator.ends[1].v)   // leading to
                         //let l = as_participator.line.normal3d.v
                         
-                        vertx_curr.push(cut);console.log("# vertx_curr",cut.v)
+                        vertx_curr.push(cut) //;console.log("# vertx_curr",cut.v)
 
                         if (child1 == null) console.warn("child1==0")
                             //l = child1.line.normal3d.v  // only 1 child. The edge pass outputs this if an edge falls completly to one side. Todo: don't waste RAM on this? Store a bit sequence about the complete falls
-                            edges_curr.push(child1 ?? this.es[i]);console.log("# edges_curr",child1.ends[0].v,child1.ends[1].v)
+                            edges_curr.push(child1 ?? this.es[i]) //;console.log("# edges_curr",child1.ends[0].v,child1.ends[1].v)
                         //}
                     }
                 } else {
                     if (Math.abs(current - last_n0) > 1) {
                         //let k = this.es[i].vs[1] == this.vs[i] ? 0 : 1; // could edge children run counter the face loop (flipped)?
                         as_participator.ends[1-(curr_n0+1)/2] = last_vertex // todo: this k is not really defined  // will be updated twice   // for logging I need to know if this edge is flipped ( the vec3 normal )
-                        edges_curr.push(as_participator) ;console.log("# edges_curr",as_participator.ends[0].v,as_participator.ends[1].v) // leading to ..
-                        vertx_curr.push(last_vertex) ;console.log("# vertx_curr",last_vertex.v)// .. vertex
+                        edges_curr.push(as_participator)  //;console.log("# edges_curr",as_participator.ends[0].v,as_participator.ends[1].v) // leading to ..
+                        vertx_curr.push(last_vertex)  //;console.log("# vertx_curr",last_vertex.v)// .. vertex
                     } // I need to wait until now to know if we actually cross the border or bounce back 
 
                     if (! edges_curr){
                         let _=0
                     }
-                    edges_curr.push(this.es[i]);console.log("# edges_curr",this.es[i].ends[0].v,this.es[i].ends[1].v)
+                    edges_curr.push(this.es[i]) //;console.log("# edges_curr",this.es[i].ends[0].v,this.es[i].ends[1].v)
                 }
             }else{
-                edges_curr.push(this.es[i]);console.log("# edges_curr",this.es[i].ends[0].v,this.es[i].ends[1].v)
+                edges_curr.push(this.es[i]) //;console.log("# edges_curr",this.es[i].ends[0].v,this.es[i].ends[1].v)
             }
 
             last_vertex=this.vs[i]
-            vertx_curr.push(this.vs[i]) ;console.log("# vertx_curr",this.vs[i].v) // edge leading to vertex. Vertex is on the other side
+            vertx_curr.push(this.vs[i])  //;console.log("# vertx_curr",this.vs[i].v) // edge leading to vertex. Vertex is on the other side
             last = current            
         }
 
@@ -408,6 +387,42 @@ class Face_with_children { // needs generic? extends Polygon {
         //     child[value] = this; // this looks weird todo "admit themselves to the hospital"
         //     return child
         // }       
+    }
+
+    private deFlipEdge(i: number):number {
+        
+            let k = -1;
+            for (let j = 0; j < 2; j++) {
+                if (!this.es[i].ends) {
+                    console.log("edges w/o ends");
+                    if (this.es[i].vs[j] == this.vs[i]) {
+                        console.log("catch");
+                        k = j;
+                    }
+                    let _ = 0;
+                } else {
+                    if (this.es[i].ends[j] == this.vs[i]) {
+                        //console.log("snatch")
+                        k = j;
+                    } // ends go through slice. Uh I should check that items don't go through slice. TODO: have a vertex comparator which first compares refs and then values ( values are not rounded in my simple examples aka unit tests)
+                    else {
+                        if (this.es[i].ends[j].v.every((c, p) => c == this.vs[i].v[p])) {
+                            console.warn("value equal while not ref equal");
+                            let _ = 0;
+                        } else {
+                            //console.log("ends ", this.es[i].ends[j].v)
+                            //console.log("facv ", this.vs[i].v)
+                            let _ = 0;
+                        }
+                    }
+                }
+            }
+            if (k == -1) {
+                console.log("Edge was not split");
+
+                //k=0 // may need this for cirular order??
+            }
+        return k
     }
 
     ToCanvas(log_para = 0, rgb?: number[]){
@@ -507,7 +522,7 @@ class Face_with_children { // needs generic? extends Polygon {
 
         if (rgb==null) rgb=[200,200,200]  
                   rgb[1]=Math.random()
-        console.log("rgb",rgb)
+        //console.log("rgb",rgb)
         ctx.beginPath()
         ctx.strokeStyle = rgb!=null ? "rgb("+ rgb.map(n=> (Math.max(0,Math.min(1,n))*256) ).join(",") +")"  : '#bbb'
            i=0
