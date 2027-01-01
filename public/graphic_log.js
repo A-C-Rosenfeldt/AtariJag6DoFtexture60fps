@@ -195,6 +195,10 @@ function UpdatePolygonsAfterDrag() {
     }
     polygons.forEach((polygon, sequence) => {
         bspTree.insertPolygonEdgeByEdge(polygon, sequence); // sequence is not used
+        // if (sequence<=sequence_f)   bspTreeF.insertPolygonFace(polygon, bspTree);
+    });
+    polygons.forEach((polygon, sequence) => {
+        //bspTree.insertPolygonEdgeByEdge(polygon, sequence) // sequence is not used
         if (sequence <= sequence_f)
             bspTreeF.insertPolygonFace(polygon, bspTree);
     });
