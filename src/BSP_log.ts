@@ -1,5 +1,5 @@
 import { assert } from "chai";
-import { Vec, Vec2, Vec3, CanvasObject, Edge2, Edge3, LogParallelLines, CanvasHelper } from "./clipping.js"
+import { Vec, Vec2, Vec3, CanvasObject, Edge2, Edge3, LogParallelLines, CanvasHelper, DummyDraw } from "./clipping.js"
 import { BSPnode_line_Beam, Polygon, Vertex_OnScreen } from "./BSP.js";
 
 declare global {
@@ -28,7 +28,7 @@ declare global {
 export class Edge_beam extends Edge3 {
     line: BSPnode_line_Beam  // aka : normal in context of a beam, but I want line for the 2d BSP code.
     edge3: Edge3//todo check if used. An ID to let a face recognize its edges
-    constructor(egb: Edge3 | Vec3[], marker?: string, l?: LogParallelLines) {     //  ? means optional here. So I guess it is not about null ( like in C# with all the ? ), but about 'undefined'
+    constructor(egb: Edge3 | Vec3[], marker?: string, l?: DummyDraw){ //} LogParallelLines) {     //  ? means optional here. So I guess it is not about null ( like in C# with all the ? ), but about 'undefined'
         if (egb instanceof Edge3){ // If I ever go back to optional parameter: truely ?  Because I don't understand null vs typeof( egb )!='undefined' and ? seems to kinda gloss over it
             super(egb.vs, (typeof marker == 'undefined') ? "#bbb" : marker, l)  // null is fed through to actively block drawing, while undefined leads to default actions
                this.line = new BSPnode_line_Beam(this.vs)
@@ -221,7 +221,7 @@ export class Edge_with_children extends Edge_beam {
     split: Children = [null, null]; // splits to later finish BSP insert with the face. Now I feel like this two pass thing is only for debugging (very important though). Perhaps it helps to fit code into GPU RAM. This pass could insert edges using some heuristics, while the face goes round? That is a bit lame because in a Triangle I can choose any order and still "go around". Quads hmm, but it is only a heuristics.
     
     constructor(egb: Edge_beam, l?: LogParallelLines) {
-        super(egb, null, l);
+        super(egb, null, l ?? new DummyDraw() );
 
         //this.ends = new Array<Vec3>(2)
         // So , I could no decide between tupels and some vector magic at first. TODO slice
@@ -358,6 +358,7 @@ export class Edge_with_children extends Edge_beam {
     }
 
     toCanvas(marker:string=null, l?:LogParallelLines):void{ 
+        if ( l instanceof DummyDraw) return // sometimes we end here from ctx2 .. and actually don't even want to draw in ctx2 .. at least currently
         let ctx=CanvasObject.ctx //ctx: CanvasRenderingContext2D): void {
         //console.log( "ends: "+this.ends+ " vs "+this.vs )
         const coords = (this.ends ?? this.vs // for faces we just need links. Duct type? I was so happy to use a references for the edge only pass            

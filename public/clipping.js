@@ -126,6 +126,14 @@ export class SimpleDrawn {
         ctx.fillRect(coords[0], coords[1], coords[2], coords[2]);
     }
 }
+export class DummyDraw {
+    log_view(perspective) {
+        return perspective.v;
+    }
+    draw(ctx, coords) {
+        //const c2 = 2 * hsize + 1;
+    }
+}
 export class LogParallelLines {
     constructor(log_para, normal) {
         this.log_para = log_para;

@@ -224,6 +224,17 @@ export class SimpleDrawn implements Drawable{
 	}	
 }
 
+export class DummyDraw implements Drawable{
+
+	log_view(perspective: Vec2 ):number[] {
+		return perspective.v;
+	}
+
+	draw(ctx: CanvasRenderingContext2D,coords: any[]){
+		//const c2 = 2 * hsize + 1;
+	}	
+}
+
 export class LogParallelLines implements Drawable{
 
 	constructor(	log_para: number,	normal:Vec3){

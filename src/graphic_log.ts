@@ -36,8 +36,10 @@ const fileFormat = [
     [[0, 16, 250], [1, 2,+1]],//, [1, 2,-1]],
     [[0, 186, 340], [1, 2,+1]],
     
-    [[0, 140, 265], [0, 340, 125], [0, 340, 247], [0, 320, 377]],
-    [[0, 100, 350], [1,  3, 1 ]],
+    //[[0, 140, 265], [0, 340, 125], [0, 340, 247], [0, 320, 377]],
+    [ [0, 320, 377], [0, 340, 247], [0, 340, 125], [0, 140, 265] ],
+    [[0, 100, 350], [1,  3,-1 ]],
+
     [[0, 440, 360], [0, 540, 260], [0, 500, 240]],
     [[0, 400, 260], [1, 2,+1]],
     [[0, 380, 380], [1, 2,+1]],
@@ -171,17 +173,39 @@ const add_poly_sequen = (event: Event): void => {
 
 };
 
-
+var sequence_f=-1
+var bspTreeF : BSPtreeFace
 const replay_poly_sequen = (event: Event): void => {
     const ctx = CanvasObject_flat.ctx
-    if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
-    let bspTreeF=new BSPtreeFace() //BSPtree()
-    polygons.forEach((polygon, sequence) => {
+
+    if (sequence_f + 1 >= polygons.length) {
+        sequence_f = -1;
+
+        if (ctx)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    if (sequence_f==-1)        
+        bspTreeF = new BSPtreeFace(); //BSPtree()
+
+    let polygon = polygons[++sequence_f];
+
+    //polygons.forEach((polygon, sequence) => {
         // if (sequence==9){
         //     console.log("strange things happen on the last polygon")
         // }
-        bspTreeF.insertPolygonFace(polygon, bspTree)
-    })
+        bspTreeF.insertPolygonFace(polygon, bspTree);
+    //});
+
+
+    // if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // let bspTreeF=new BSPtreeFace() //BSPtree()
+    // polygons.forEach((polygon, sequence) => {
+    //     // if (sequence==9){
+    //     //     console.log("strange things happen on the last polygon")
+    //     // }
+    //     bspTreeF.insertPolygonFace(polygon, bspTree)
+    // })
 };
 
 //console.log("undeg",sequence-1-vertex[0],vertex[1],sequence,vertex)

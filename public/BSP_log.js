@@ -1,4 +1,4 @@
-import { Vec2, CanvasObject, Edge3, LogParallelLines, CanvasHelper } from "./clipping.js";
+import { Vec2, CanvasObject, Edge3, LogParallelLines, CanvasHelper, DummyDraw } from "./clipping.js";
 import { BSPnode_line_Beam } from "./BSP.js";
 //   (vertex) <--edge--> (vertex)             														log:  draw them all in their position . Color : orange
 // can be logged using the line method of canvas. It is a bit dirty because I know that that method uses a math line internally, like I do
@@ -171,7 +171,7 @@ export class Edge_beam extends Edge3 {
 *  endcap -- edge --    // with endcap -> [ vertex |  cut ]*/
 export class Edge_with_children extends Edge_beam {
     constructor(egb, l) {
-        super(egb, null, l);
+        super(egb, null, l !== null && l !== void 0 ? l : new DummyDraw());
         this.fix = [null, null]; // todo trick with "ends" and "vs" one being null vs they being identical. Or keep separate because it is for logging only
         this.child = [null, null]; // BSP_node children
         this.split = [null, null]; // splits to later finish BSP insert with the face. Now I feel like this two pass thing is only for debugging (very important though). Perhaps it helps to fit code into GPU RAM. This pass could insert edges using some heuristics, while the face goes round? That is a bit lame because in a Triangle I can choose any order and still "go around". Quads hmm, but it is only a heuristics.
@@ -293,6 +293,8 @@ export class Edge_with_children extends Edge_beam {
     }
     toCanvas(marker = null, l) {
         var _a;
+        if (l instanceof DummyDraw)
+            return; // sometimes we end here from ctx2 .. and actually don't even want to draw in ctx2 .. at least currently
         let ctx = CanvasObject.ctx; //ctx: CanvasRenderingContext2D): void {
         //console.log( "ends: "+this.ends+ " vs "+this.vs )
         const coords = ((_a = this.ends) !== null && _a !== void 0 ? _a : this.vs // for faces we just need links. Duct type? I was so happy to use a references for the edge only pass            
