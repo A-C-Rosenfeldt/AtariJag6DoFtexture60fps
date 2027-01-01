@@ -111,32 +111,32 @@ function touch_button(a: number, b: number) {
 	}
 }
 
-const ps:Polygon_in_cameraSpace[] = [] /*(function initSample() {
+const ps:Polygon_in_cameraSpace[] = (function initSample() {
 	let v: Vertex_OnScreen
 	// v.xy=new Vec2([[90,50]])
 	// ctx.fillRect(100, 40, 3, 3);
 
 
 	let vs = []
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[195, 212,]]); vs.push(v) //[40, 160]]); vs.push(v)
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[240, 60]]); vs.push(v)
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[160, 140]]); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[195, 212,1]]));/*  v.xy = new Vec2([[195, 212]]); */ vs.push(v) //[40, 160]]); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[240, 60,1]]));  vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[160, 140,1]])); vs.push(v)
 	const p = new Polygon_in_cameraSpace(vs)
 	vs = []
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[140, 265]]); vs.push(v)
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[340, 125]]); vs.push(v)
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[340, 247]]); vs.push(v)
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[320, 377]]); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[140, 265,1]])); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[340, 125,1]])); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[340, 247,1]])); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[320, 377,1]])); vs.push(v)
 	const q = new Polygon_in_cameraSpace(vs, "rgba(170, 0, 204, 0.37)")
 	vs = []
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[440, 360]]); vs.push(v)
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[540, 260]]); vs.push(v)
-	v = new Vertex_OnScreen(); v.xy = new Vec2([[500, 240]]); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[440, 360,1]])); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[540, 260,1]])); vs.push(v)
+	v = new Vertex_OnScreen(new Vec3([[500, 240,1]])); vs.push(v)
 	const t = new Polygon_in_cameraSpace(vs, "rgba(173, 204, 0, 0.16)")
 	return [p, q, t]
 })()
 
-*/
+
 let pse = 0
 
 let p = ps[pse]

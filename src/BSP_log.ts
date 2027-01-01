@@ -274,7 +274,7 @@ export class Edge_with_children extends Edge_beam {
                     ctx.beginPath();
                     const n = CanvasHelper.log_view(d.v, null).v;
                     ctx.moveTo(n[0], n[1]);
-                    const b = border_cuts[i].v;
+                    const b = border_cuts[i]?.v;if (!b)return
                     ctx.lineTo(b[0]+CanvasObject.screen[0]/2, b[1]+CanvasObject.screen[1]/2); // todo: unify with logview
                     ctx.stroke();
                 }
@@ -384,7 +384,7 @@ export class Edge_with_children extends Edge_beam {
             return false
         } 
         ))    // undefined makes sense here, but my code cannot use it
-        console.log(" End found :", end?.v)
+        //console.log(" End found :", end?.v)
         return end
         // if (end!=null) return null;
         // // if (this.cutbyLine==null) {

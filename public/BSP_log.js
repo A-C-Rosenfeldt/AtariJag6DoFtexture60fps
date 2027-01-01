@@ -216,6 +216,7 @@ export class Edge_with_children extends Edge_beam {
         const dangling = child.ends.map((e, i) => child.fix[i] ? null : e); // reference compare (todo:check against dupes!!),  todo: get rid of joins
         const border_cuts = child.ClipToPortal(false); // todo: make method of .line  //.normal3d..tocavas()
         dangling.forEach((d, i) => {
+            var _a;
             if (d != null) {
                 const ctx = ctx2 !== null && ctx2 !== void 0 ? ctx2 : CanvasObject.ctx; // CanvasRenderingContext2D,
                 if (ctx != null) {
@@ -223,7 +224,9 @@ export class Edge_with_children extends Edge_beam {
                     ctx.beginPath();
                     const n = CanvasHelper.log_view(d.v, null).v;
                     ctx.moveTo(n[0], n[1]);
-                    const b = border_cuts[i].v;
+                    const b = (_a = border_cuts[i]) === null || _a === void 0 ? void 0 : _a.v;
+                    if (!b)
+                        return;
                     ctx.lineTo(b[0] + CanvasObject.screen[0] / 2, b[1] + CanvasObject.screen[1] / 2); // todo: unify with logview
                     ctx.stroke();
                 }
@@ -324,7 +327,7 @@ export class Edge_with_children extends Edge_beam {
             }
             return false;
         })); // undefined makes sense here, but my code cannot use it
-        console.log(" End found :", end === null || end === void 0 ? void 0 : end.v);
+        //console.log(" End found :", end?.v)
         return end;
         // if (end!=null) return null;
         // // if (this.cutbyLine==null) {

@@ -74,6 +74,7 @@ const add_poly_sequen = (event) => {
         while (polygons.length > 0) {
             polygons.pop();
         }
+        bspTree = new BSPtreeLog();
         const ctx = CanvasObject.ctx;
         if (ctx)
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -179,6 +180,25 @@ const replay_poly_sequen = (event) => {
     //     bspTreeF.insertPolygonFace(polygon, bspTree)
     // })
 };
+function UpdatePolygonsAfterDrag() {
+    bspTree = new BSPtreeLog();
+    bspTreeF = new BSPtreeFace();
+    {
+        const ctx = CanvasObject.ctx;
+        if (ctx)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    {
+        const ctx = CanvasObject_flat.ctx;
+        if (ctx)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    polygons.forEach((polygon, sequence) => {
+        bspTree.insertPolygonEdgeByEdge(polygon, sequence); // sequence is not used
+        if (sequence <= sequence_f)
+            bspTreeF.insertPolygonFace(polygon, bspTree);
+    });
+}
 //console.log("undeg",sequence-1-vertex[0],vertex[1],sequence,vertex)
 // I duplicate the data. Polygon -> vertex    and Polygon -> edge-> vertex will both exist to let me formulate algorithms in the best ways.
 // state is your enemy? No I don't think so, these refs will be const and ownership is clearly going over the edges and is not problem because I will purge the whole mesh every frame.
@@ -215,9 +235,16 @@ const replay_poly_sequen = (event) => {
 // };
 window.document.getElementById("sequence").addEventListener("click", add_poly_sequen);
 window.document.getElementById("replay").addEventListener("click", replay_poly_sequen);
-document.getElementById("Canvas2d").addEventListener("mousedown", nearest_vertex);
-document.getElementById("Canvas2d").addEventListener("mousemove", move_vertex);
-document.getElementById("Canvas2d").addEventListener("mouseup", drop_vertex);
+{
+    let canvas = "Canvas2d";
+    for (let i = 0; i < 2; i++) {
+        // Drag'n'Drop
+        document.getElementById(canvas).addEventListener("pointerdown", nearest_vertex);
+        document.getElementById(canvas).addEventListener("pointermove", move_vertex);
+        document.getElementById(canvas).addEventListener("pointerup", drop_vertex);
+        canvas = "Canvas2dface";
+    }
+}
 function nearest_vertex(ev) {
     var mi = [null, Number.MAX_VALUE];
     // TODO vertex list
@@ -250,6 +277,6 @@ function move_vertex(ev) {
     const d1 = d0.map((d, i) => d - handle[i] * 1);
     const d2 = d1.map((d, i) => d - CanvasObject.screen[i] / 2);
     selected_vertex.v = d2.concat(1);
-    replay_poly_sequen(null);
+    UpdatePolygonsAfterDrag();
 }
 //# sourceMappingURL=graphic_log.js.map

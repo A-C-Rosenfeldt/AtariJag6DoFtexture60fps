@@ -84,6 +84,7 @@ const add_poly_sequen = (event: Event): void => {
             while (polygons.length > 0) {
                 polygons.pop();
             }
+            bspTree=new BSPtreeLog()
             const ctx=CanvasObject.ctx
             if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
     }
@@ -170,7 +171,6 @@ const add_poly_sequen = (event: Event): void => {
     // new: the BSP is not fat anymore. The root node is just an edge node. All other graphical elements are first class citizens, too. The frustum/pyramid borders are independent because the beam tree is only one way. Also the beam tree is supposed to replace the portal. I only have it for debugging. Same thing for portals or even some scanline stuff. No NDC in my Jaguar Engine. So the borders are not always there. 
     // so I dunno about filling. I don't want to initialize the beam tree with the frustum. But I have for culling. Same for portals.
     bspTree.insertPolygonEdgeByEdge(polygon,sequence)
-
 };
 
 var sequence_f=-1
@@ -207,6 +207,25 @@ const replay_poly_sequen = (event: Event): void => {
     //     bspTreeF.insertPolygonFace(polygon, bspTree)
     // })
 };
+
+
+function UpdatePolygonsAfterDrag() {
+    bspTree = new BSPtreeLog()
+    bspTreeF = new BSPtreeFace();
+    {
+        const ctx = CanvasObject.ctx
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    {
+        const ctx = CanvasObject_flat.ctx
+        if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    polygons.forEach((polygon, sequence) => {
+        bspTree.insertPolygonEdgeByEdge(polygon, sequence) // sequence is not used
+        if (sequence<=sequence_f)   bspTreeF.insertPolygonFace(polygon, bspTree);
+    });
+}
 
 //console.log("undeg",sequence-1-vertex[0],vertex[1],sequence,vertex)
 // I duplicate the data. Polygon -> vertex    and Polygon -> edge-> vertex will both exist to let me formulate algorithms in the best ways.
@@ -250,10 +269,17 @@ const replay_poly_sequen = (event: Event): void => {
 
 window.document.getElementById("sequence").addEventListener("click", add_poly_sequen)
 window.document.getElementById("replay").addEventListener("click", replay_poly_sequen)
-document.getElementById("Canvas2d").addEventListener("mousedown", nearest_vertex)
-document.getElementById("Canvas2d").addEventListener("mousemove", move_vertex)
-document.getElementById("Canvas2d").addEventListener("mouseup", drop_vertex)
 
+{
+    let canvas = "Canvas2d";
+    for (let i=0;i<2;i++){
+// Drag'n'Drop
+document.getElementById(canvas).addEventListener("pointerdown", nearest_vertex)
+document.getElementById(canvas).addEventListener("pointermove", move_vertex)
+document.getElementById(canvas).addEventListener("pointerup", drop_vertex)
+canvas="Canvas2dface"
+    }
+}
 function nearest_vertex(this: HTMLElement, ev: MouseEvent) {
     var mi:[Vec3, number]=[null,Number.MAX_VALUE]
     // TODO vertex list
@@ -288,6 +314,6 @@ function move_vertex(this: HTMLElement, ev: MouseEvent) {
             const d1=d0.map((d,i)=>d - handle[i]*1  )
             const d2=d1.map((d,i)=>d -  CanvasObject.screen[i]/2  )    
     selected_vertex.v=d2.concat(1)    
-    replay_poly_sequen(null)
+    UpdatePolygonsAfterDrag()
 }
 

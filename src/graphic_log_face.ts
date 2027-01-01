@@ -93,7 +93,7 @@ class Face_with_children { // needs generic? extends Polygon {
         this.es = p.es.map(e=> (e instanceof Edge_with_children)? e:null ) //_linked //.map(e=> new Edge_with_children(e)) ;
         this.vs=p.vs.slice(0,p.es.length) // todo I think that I tried to be clever and duplicated one vertex (close path)
 
-            console.log(this.vs.length , this.es.length)
+            //console.log(this.vs.length , this.es.length)
             if (this.vs.length != this.es.length){
                 throw " not the same"
             }        
@@ -139,7 +139,7 @@ class Face_with_children { // needs generic? extends Polygon {
         for(var desp=0;desp<2;desp++) {
         for (var e = 0; e < l; e++) {
             if ((desp==0 && this.es[e].line == prior.line) ) { //  this has to be done in the later loop || ( desp==1 && prior.vs.indexOf(this.vs[e]) >= 0 )) { // meet
-                console.log("Meet ", desp)
+                //console.log("Meet ", desp)
                 // was for debugging edges this.fix[i]=true
                 // edge[0] is between vertex[0] and ? [1]                
                 //for(var desperation=0;desperation<1;desperation++) {
@@ -318,7 +318,7 @@ class Face_with_children { // needs generic? extends Polygon {
                         let child1 = this.es[i] //children[ k];                        
                         // We only split to later not duplicate the cut calculation. But if this edge wasn't split further, why pretend. "Premature optimization"
                         if (this.es[i].split) {  // JS falsy still feels weird to me
-                            console.log("split found");
+                            //console.log("split found");
                             const children = this.es[i].split
                             const k=this.deFlipEdge(i)
                             if (children[1-k]) child0 = children[1-k];
@@ -418,7 +418,7 @@ class Face_with_children { // needs generic? extends Polygon {
                 }
             }
             if (k == -1) {
-                console.log("Edge was not split");
+                //console.log("Edge was not split");
 
                 //k=0 // may need this for cirular order??
             }
@@ -450,7 +450,7 @@ class Face_with_children { // needs generic? extends Polygon {
                     const dut=c[0].crossProduct(c[1])
                     const aligned=dut.innerProduct(forward)
                     const si=Math.sign(aligned)
-                    console.log("sign ",si);//warn("todo: We want the direction of the splitter. As participator. Also faces get split by deeper nodes than edges")
+                    //console.log("sign ",si);//warn("todo: We want the direction of the splitter. As participator. Also faces get split by deeper nodes than edges")
 
                     l[2]+=norm * si
                 }
